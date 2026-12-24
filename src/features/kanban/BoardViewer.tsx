@@ -1,18 +1,20 @@
-import type { ReactNode } from 'react'
+import type { Shell } from '../../app/shell'
 import type { BoardSnapshot } from '../../domain/kanban'
+import { cardClass, cardSize } from './appearance'
 import { CardContent } from './KanbanColumn'
+import { cardState } from './useDayPlan'
 
 export function BoardViewer({
   snapshot,
-  sidebarControl,
+  shell,
 }: {
   snapshot: BoardSnapshot
-  sidebarControl: ReactNode
+  shell: Shell
 }) {
   return (
     <section className="live-board" aria-labelledby="live-board-heading">
       <header className="workspace-header board-header">
-        {sidebarControl}
+        {shell.home}
         <h1 id="live-board-heading">{snapshot.board.title}</h1>
         <span className="quiet-badge">View only</span>
       </header>
@@ -36,7 +38,12 @@ export function BoardViewer({
                         card.column_id === column.id && !card.archived_at,
                     )
                     .map((card) => (
-                      <li className="task-card" key={card.id}>
+                      <li
+                        className={cardClass(card)}
+                        data-state={cardState(card)}
+                        style={cardSize(card)}
+                        key={card.id}
+                      >
                         <CardContent
                           card={card}
                           labels={snapshot.labels.filter((label) =>

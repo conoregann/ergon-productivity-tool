@@ -39,6 +39,7 @@ it('opens a completed session and a separate date-only deadline using the keyboa
       cards={cards}
       boards={boards}
       sessions={sessions}
+      isNow={() => false}
       conflicts={new Set(['session'])}
       onSession={onSession}
       onTask={onTask}
@@ -99,6 +100,7 @@ it('shows one empty state for an agenda without dated tasks or sessions', () => 
       cards={[]}
       boards={boards}
       sessions={[]}
+      isNow={() => false}
       conflicts={new Set()}
       onSession={vi.fn()}
       onTask={vi.fn()}

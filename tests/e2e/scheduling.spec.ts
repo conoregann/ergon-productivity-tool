@@ -7,7 +7,7 @@ test('calendar preferences persist, retain failed drafts, and require reviewing 
   await page.clock.setFixedTime(new Date('2026-10-09T08:00:00Z'))
   const control = await installBackend(page)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
+  await page.getByRole('button', { name: 'Week', exact: true }).click()
   await page
     .getByRole('button', { name: 'Calendar preferences', exact: true })
     .click()
@@ -45,7 +45,7 @@ test('calendar preferences persist, retain failed drafts, and require reviewing 
     page.getByText('No tasks for these dates.', { exact: true }),
   ).toBeVisible()
   await page.reload()
-  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
+  await page.getByRole('button', { name: 'Week', exact: true }).click()
   await page
     .getByRole('button', { name: 'Calendar preferences', exact: true })
     .click()
@@ -113,7 +113,7 @@ test('uses the saved timezone for session writes and retains the task after remo
   const initialRead = page.waitForResponse((response) =>
     response.url().endsWith('/get_scheduling_snapshot'),
   )
-  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
+  await page.getByRole('button', { name: 'Week', exact: true }).click()
   const initial = (await (await initialRead).json()) as { cards: unknown[] }
   await page
     .getByRole('button', { name: 'Calendar preferences', exact: true })

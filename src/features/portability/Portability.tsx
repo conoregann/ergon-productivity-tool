@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
@@ -17,7 +17,6 @@ import './portability.css'
 
 export function Portability({ ownerId }: { ownerId: string }) {
   const cache = useQueryClient()
-  const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [data, setData] = useState<WorkspaceExport | null>(null)
@@ -77,8 +76,7 @@ export function Portability({ ownerId }: { ownerId: string }) {
   return (
     <>
       <button
-        ref={trigger}
-        className="signout-button"
+        className="menu-item"
         aria-label="Export and import JSON"
         onClick={() => {
           setOpen(true)
@@ -88,17 +86,14 @@ export function Portability({ ownerId }: { ownerId: string }) {
         }}
       >
         <Download aria-hidden="true" />
-        <span className="sidebar-label">Export / import</span>
+        Export / import
       </button>
       {open && (
         <Dialog
           title="Export and import JSON"
           className="portability-dialog"
           busy={busy}
-          onClose={() => {
-            setOpen(false)
-            requestAnimationFrame(() => trigger.current?.focus())
-          }}
+          onClose={() => setOpen(false)}
         >
           <div className="portability-content" aria-busy={busy}>
             <div className="portability-intro">

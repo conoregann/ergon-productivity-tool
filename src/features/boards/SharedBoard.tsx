@@ -54,25 +54,26 @@ export function SharedBoard() {
         onBack={() => {
           window.location.href = '/'
         }}
-        onTimetable={() => {}}
-        sidebarControl={
-          <>
-            <a className="button-secondary" href="/">
-              Ergon
-            </a>
-            {!session && query.data.access === 'editor' && (
-              <button
-                disabled={pending}
-                onClick={() => {
-                  setPending(true)
-                  void signIn().finally(() => setPending(false))
-                }}
-              >
-                Sign in to edit
-              </button>
-            )}
-          </>
-        }
+        shell={{
+          home: (
+            <>
+              <a className="button-secondary" href="/">
+                Ergon
+              </a>
+              {!session && query.data.access === 'editor' && (
+                <button
+                  disabled={pending}
+                  onClick={() => {
+                    setPending(true)
+                    void signIn().finally(() => setPending(false))
+                  }}
+                >
+                  Sign in to edit
+                </button>
+              )}
+            </>
+          ),
+        }}
       />
     </main>
   )

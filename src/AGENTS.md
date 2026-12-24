@@ -4,7 +4,7 @@ Applies to frontend design and UI work throughout `src/`. Inherit the root `AGEN
 
 ## Design direction
 
-Build a minimal, clear, clean workspace for managing tasks and time. Use white, off-white, and light/dark greys as the base, with compact colour-coded priority badges and optional soft board backgrounds. Create structure through alignment, spacing, typography, and dividing lines. The interface should feel grounded and orderly, with every element serving the work.
+Build a minimal, clear, clean workspace for managing tasks and time. Use near-black, white, and cool greys as the base, set in Host Grotesk. Colour carries one meaning at a time: `--primary` marks what is happening now, `--planned` marks scheduled work, and optional soft backgrounds distinguish boards. Create structure through alignment, spacing, typography, and dividing lines. The interface should feel grounded and orderly, with every element serving the work.
 
 - Keep navigation, toolbars, board columns, cards, and calendar grids aligned to a consistent layout.
 - Use flat surfaces and thin borders. Avoid floating panels, decorative shadows, gradients, glass effects, oversized rounding, and ornamental backgrounds.
@@ -18,27 +18,27 @@ Build a minimal, clear, clean workspace for managing tasks and time. Use white, 
 The supplied kanban references establish visual direction, not functionality or copy to reproduce.
 
 - Reference 1: retain clear column headings, quiet counts, readable task titles, secondary metadata, and compact importance indicators. Improve alignment and reduce redundant enclosing borders and unused space.
-- Reference 2: retain the restrained sidebar, subtle surface differences, fine structural dividers, compact controls, and emphasis on the workspace. Use available screen space efficiently.
-- The colourful image previews, gradients, and extra navigation destinations in the references are not requirements. GitHub profile avatars and names belong in the sidebar. Add content and controls only when supported by the product scope.
+- Reference 2: retain the restrained navigation, subtle surface differences, fine structural dividers, compact controls, and emphasis on the workspace. Use available screen space efficiently.
+- The colourful image previews, gradients, and extra navigation destinations in the references are not requirements. The top bar holds the board switcher, Plan, Week and Focus, one field to add tasks, a board menu and an account menu with the GitHub profile. Put new settings in those menus rather than adding toolbar icons. Add content and controls only when supported by the product scope.
 - Aim for a more coherent hierarchy and spacing system than the references, not more decoration.
 
 ## Elements of design
 
-| Element      | Application                                                                                                                                                     |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Line         | Use thin, consistent dividers to define navigation, headers, workflow columns, and time grids. Lines must explain structure.                                    |
-| Shape        | Prefer simple rectangles and modest, consistent corner radii. Reserve pills for compact labels or counts when useful.                                           |
-| Form         | Establish grouping through surface tone, borders, and placement. Avoid simulated depth and raised or floating surfaces.                                         |
-| Colour       | Keep interface controls neutral in both themes. Use labelled priority colours and the user-selected soft board background; keep text contrast clear.            |
-| Texture      | Keep surfaces plain. Do not add noise, patterns, gradients, or decorative imagery.                                                                              |
-| Space        | Use a consistent spacing scale. Group related information closely; separate distinct regions clearly. Preserve breathing room without wasting the workspace.    |
-| Value (tone) | Use dark text for primary content, legible grey for metadata, and subtle light tones for surfaces. Ensure boundaries and interactive states remain perceivable. |
+| Element      | Application                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Line         | Use thin, consistent dividers to define navigation, headers, workflow columns, and time grids. Lines must explain structure.                                                                                  |
+| Shape        | Prefer simple rectangles and modest, consistent corner radii. Reserve pills for compact labels or counts when useful.                                                                                         |
+| Form         | Establish grouping through surface tone, borders, and placement. Avoid simulated depth and raised or floating surfaces.                                                                                       |
+| Colour       | Keep interface controls neutral in both themes. Task blocks have four states: unplanned (outlined), planned, now, and done (quiet grey). Users choose the primary and an optional secondary (planned) colour. |
+| Texture      | Keep surfaces plain. Do not add noise, patterns, gradients, or decorative imagery.                                                                                                                            |
+| Space        | Use a consistent spacing scale. Group related information closely; separate distinct regions clearly. Preserve breathing room without wasting the workspace.                                                  |
+| Value (tone) | Use dark text for primary content, legible grey for metadata, and subtle light tones for surfaces. Ensure boundaries and interactive states remain perceivable.                                               |
 
 ## Principles of design
 
 | Principle  | Application                                                                                                                                |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Balance    | Give navigation, controls, and task content appropriate visual weight. Avoid oversized headers or sidebars that crowd the board.           |
+| Balance    | Give navigation, controls, and task content appropriate visual weight. Avoid oversized headers or panels that crowd the board.             |
 | Contrast   | Establish hierarchy through tone, weight, spacing, and borders. Maintain accessible contrast for text, controls, and focus indicators.     |
 | Emphasis   | Make task titles, the current view, and the primary action easiest to identify. Keep secondary actions and metadata quieter.               |
 | Movement   | Guide reading from navigation to view heading to columns or time slots to individual tasks. Use animation only to explain a state change.  |
@@ -54,10 +54,10 @@ The supplied kanban references establish visual direction, not functionality or 
 ## Importance and status indicators
 
 - When importance is part of an implemented feature, show a compact, consistent indicator near the task title. Keep its placement stable across cards.
-- Prefer clear text such as `High`, `Medium`, and `Low`, optionally paired with a simple icon and restrained semantic colour. Never communicate importance through colour alone.
+- Prefer clear text such as `High`, `Medium`, and `Low`, each on its own solid colour so it reads the same on any block. Never communicate importance through colour alone.
 - Keep indicators subordinate to the task title. Avoid large badges, saturated fills, and competing clusters of chips.
-- Keep importance, workflow status, completion, deadlines, and scheduled time visually distinct. Do not infer importance from a due date or treat scheduling as workflow progress.
-- Task priority is an authorized feature: none, low, medium, high, and urgent. Use labelled, colour-coded badges and persist the selected tier.
+- Keep importance, workflow status, completion, deadlines, and scheduled time visually distinct. Do not infer importance from a due date or treat scheduling as workflow progress. Always pair a state's colour with text, such as a planned time, `Now`, or `Completed`.
+- Task priority is an authorized feature: none, low, medium, high, and urgent. Use the shared `Priority` badge and persist the selected tier. Finished tasks show it without colour.
 
 ## Layout and interaction
 
@@ -84,8 +84,8 @@ Inspect the implemented view at desktop and mobile sizes and with keyboard navig
 
 Run the relevant checks required by the root instructions for implementation changes. For documentation-only changes, formatting and diff review are sufficient. Report what was actually verified.
 
-Cards are draggable across their whole surface; do not add a separate card grab box or visible Edit/Move buttons. Clicking a card opens a centred native modal; Enter opens it from the keyboard, while Space starts dragging. Placement controls belong inside the modal. Keep keyboard dragging for cards and columns. Signed-out users see authentication first; authenticated profiles and sign-out live in the collapsible sidebar.
+Cards are draggable across their whole surface; do not add a separate card grab box or visible Edit/Move buttons. Clicking a card opens a centred native modal; Enter opens it from the keyboard, while Space starts dragging. Placement controls belong inside the modal. Keep keyboard dragging for cards and columns. Signed-out users see authentication first; the GitHub profile and sign-out live in the account menu.
 
-Board views fill the available screen and use contained horizontal scrolling. Board and column names rename inline; omit duplicate headings, contextual slogans, back links, and column arrow controls. Add-column is a header-height placeholder after the columns. The Boards button opens the home gallery of rectangular previews and a matching create tile. A separate chevron controls the sidebar board list; omit a redundant Overview entry. Support light and dark themes with neutral tokens. Use short, restrained interaction animations, smooth scrolling and proximity snap; nested column scrolling must allow horizontal gestures to reach the board. Never replace native wheel scrolling or override reduced-motion preferences.
+Board views fill the available screen and use contained horizontal scrolling. Board and column names rename inline; omit duplicate headings, contextual slogans, back links, and column arrow controls. Add-column is a header-height placeholder after the columns. The logo opens the home gallery of rectangular previews and a matching create tile. A chevron beside the board name switches boards. Support light and dark themes with neutral tokens. Use short, restrained interaction animations, smooth scrolling and proximity snap; nested column scrolling must allow horizontal gestures to reach the board. Never replace native wheel scrolling or override reduced-motion preferences.
 
-Board settings offers a small set of soft backgrounds with a preview and revision-checked persistence. Keep sliders and arbitrary colours out until explicitly needed. Task dragging uses a viewport overlay, a source placeholder, and destination feedback; avoid clipping or changing card dimensions while dragging. Publish optimistic placement synchronously and keep scroll snapping suspended until the drop animation finishes. The due-date picker supports direct date entry, a styled month grid, keyboard navigation, shortcuts, and clearing. It is separate from the scheduling calendar spike.
+Board settings offers a small set of soft backgrounds with a preview and revision-checked persistence. Keep sliders and arbitrary colours out until explicitly needed. Task dragging uses a viewport overlay, a source placeholder, and destination feedback; avoid clipping or changing card dimensions while dragging. Publish optimistic placement synchronously and keep scroll snapping suspended until the drop animation finishes. The due-date picker supports direct date entry, a styled month grid, keyboard navigation, shortcuts, and clearing. It is separate from the timetable.

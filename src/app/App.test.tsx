@@ -65,7 +65,7 @@ it('shows board previews and the GitHub profile without placeholder content', ()
   expect(
     screen.queryByRole('heading', { name: 'Example board' }),
   ).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Account' })).toBeVisible()
   expect(screen.getByRole('img', { name: 'GitHub profile' })).toHaveAttribute(
     'src',
     'https://example.com/avatar.png',

@@ -731,3 +731,72 @@ it('persists optional deadline times, rejects invalid times and isolates edits b
     ]),
   ).rejects.toThrow(/check constraint/)
 })
+
+it('stores a task length, defaults older clients, and protects it across users', async () => {
+  const length = async (id: string) =>
+    (
+      await db.query<{ duration_minutes: number }>(
+        'select duration_minutes from public.cards where id = $1',
+        [id],
+      )
+    ).rows[0]?.duration_minutes
+  const create = async (minutes: number | null) =>
+    (
+      await rpc('create_card', [
+        board,
+        await revision(),
+        columns[0]!.id,
+        'Sized',
+        '',
+        null,
+        'none',
+        null,
+        null,
+        minutes,
+      ])
+    ).rows[0]!.result as string
+  const save = async (id: string, ...minutes: (number | null)[]) =>
+    rpc('save_card', [
+      board,
+      await revision(),
+      id,
+      'Sized',
+      '',
+      null,
+      false,
+      false,
+      'none',
+      null,
+      null,
+      ...minutes,
+    ])
+  expect(await length(await addCard())).toBe(60)
+  const card = await create(90)
+  expect(await length(card)).toBe(90)
+  await save(card)
+  expect(await length(card)).toBe(90)
+  await save(card, 30)
+  expect(await length(card)).toBe(30)
+  for (const invalid of [0, 10, 50, 495])
+    await expect(create(invalid)).rejects.toThrow(/check constraint/)
+  const version = await revision()
+  await db.exec(`set request.jwt.claim.sub = '${bob}'`)
+  await expect(
+    rpc('save_card', [
+      board,
+      version,
+      card,
+      'Intrusion',
+      '',
+      null,
+      false,
+      false,
+      'none',
+      null,
+      null,
+      120,
+    ]),
+  ).rejects.toThrow(/unavailable/i)
+  await db.exec(`set request.jwt.claim.sub = '${alice}'`)
+  expect(await length(card)).toBe(30)
+})

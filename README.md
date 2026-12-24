@@ -1,60 +1,61 @@
 # Ergon
 
-**Organise tasks. Plan your time.**
+[![CI](https://github.com/conoregann/ergon-productivity-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/conoregann/ergon-productivity-tool/actions/workflows/ci.yml)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-0a0a0a)](LICENSE)
 
-A private kanban workspace with a calendar. Deadlines, scheduled work and completion stay separate, so planning a task never changes its status.
+**Work has size.** Ergon draws each task as tall as the time it takes, then lets you drag it into your day to see if it fits.
 
-**[Open the app](https://ergon-productivity-tool.vercel.app)** (sign in with GitHub)
+[Open the app](https://ergon-productivity-tool.vercel.app) · [Documentation](docs/README.md) · [Roadmap](docs/roadmap.md)
 
-![A board with columns, prioritised tasks and a sidebar](docs/images/board.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/plan-dark.png">
+  <img src="docs/images/plan-light.png" alt="A kanban board beside today's hours. Taller tasks take longer, and planned tasks are filled in.">
+</picture>
 
 ## Features
 
-- **Boards:** custom columns, drag and drop, priorities, labels, search and archives
-- **Calendar:** daily and weekly views, a mobile agenda, several sessions per task and overlap warnings
-- **Sharing:** links for viewing or editing that you can turn off
-- **Your data:** JSON export and import
-- **Accessible controls:** a keyboard or form alternative to every drag
+- **Plan:** your board beside today, with the free time you have left
+- **Week:** sessions and deadlines from every board
+- **Focus:** the current task on its own, with the time remaining
+- **Share:** links for viewing or editing that you can turn off
+- **Own your data:** JSON export and import
 
-App installation and dragging tasks onto the calendar are not built yet. See the [roadmap](docs/roadmap.md).
+Planning a task never changes its column or its deadline. Everything you can drag also works by keyboard or form.
 
-## Run locally
+<table>
+  <tr>
+    <td><img src="docs/images/week.png" alt="A week of planned sessions with the free time left each day"></td>
+    <td><img src="docs/images/focus.png" alt="Focus view with 1 hour 10 minutes left on a task"></td>
+  </tr>
+</table>
 
-Requires Node.js 22 and a Supabase project.
+## Quick start
+
+You need Node.js 22 and a [Supabase](https://supabase.com) project.
 
 ```sh
+git clone https://github.com/conoregann/ergon-productivity-tool.git
+cd ergon-productivity-tool
 npm ci
 cp .env.example .env.local
 ```
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. These values are public, so never put a service-role key there. Then apply the [migrations](docs/migrations.md), set up [GitHub sign-in](docs/deployment.md) and start the app:
+Add your Supabase URL and publishable key to `.env.local`, follow the [setup guide](docs/deployment.md) for the database and GitHub sign-in, then run:
 
 ```sh
 npm run dev
 ```
 
-## Check
+## Development
 
-| Command             | Runs                                                                               |
-| ------------------- | ---------------------------------------------------------------------------------- |
-| `npm run check`     | Formatting, lint, types, unit and database tests, and a build                      |
-| `npm run test:e2e`  | Desktop and mobile browser tests. Run `npx playwright install chromium` once first |
-| `npm run test:live` | Tests against the hosted Supabase project                                          |
+| Command             | What it does                                        |
+| ------------------- | --------------------------------------------------- |
+| `npm run check`     | Format, lint, types, unit and database tests, build |
+| `npm run test:e2e`  | Desktop and mobile browser tests                    |
+| `npm run test:live` | Tests against your hosted Supabase project          |
 
-## Structure
+Built with React, TypeScript, Vite, Supabase, TanStack Query, dnd-kit and FullCalendar. See the [architecture](docs/architecture.md) for how they fit together.
 
-Built with React, TypeScript, Vite, Supabase, TanStack Query, dnd-kit and FullCalendar.
+## Licence
 
-| Path           | Contents                             |
-| -------------- | ------------------------------------ |
-| `src/features` | Interface, by feature                |
-| `src/domain`   | Rules with no React or database code |
-| `src/lib`      | Supabase client and generated types  |
-| `supabase`     | Migrations and access tests          |
-| `tests/e2e`    | Browser tests                        |
-
-## Documentation
-
-[Scope](docs/project-overview.md) · [Roadmap](docs/roadmap.md) · [Architecture](docs/architecture.md) · [Deployment](docs/deployment.md) · [Migrations](docs/migrations.md) · [JSON format](docs/json-portability.md) · [Working rules](AGENTS.md)
-
-[Security](SECURITY.md) · [MIT licence](LICENSE)
+[MIT](LICENSE). The Host Grotesk font is under the [SIL Open Font License](public/licenses/host-grotesk-OFL.txt). To report a vulnerability, see the [security policy](SECURITY.md).

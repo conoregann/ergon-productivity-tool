@@ -1,15 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Archive,
-  ChevronDown,
-  Columns3,
-  LogOut,
-  Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Sun,
-} from 'lucide-react'
+import { Archive, ChevronDown, Columns3, LogOut, Moon, Sun } from 'lucide-react'
 import { GitHubIcon } from '../features/auth/GitHubIcon'
 import { AuthGate } from '../features/auth/AuthGate'
 import { useAuth } from '../features/auth/auth-context'
@@ -17,23 +8,26 @@ import { Boards } from '../features/boards/Boards'
 import { listBoards } from '../features/boards/api'
 import { Portability } from '../features/portability/Portability'
 import { Kanban } from '../features/kanban/Kanban'
+import { Focus } from '../features/focus/Focus'
 const Timetable = lazy(() =>
   import('../features/timetable/Timetable').then((module) => ({
     default: module.Timetable,
   })),
 )
-import { CalendarDays } from 'lucide-react'
+import { BrandMark } from './BrandMark'
+import { ColourPicker } from './ColourPicker'
+import { Menu } from './Menu'
+import type { Shell } from './shell'
 import { shareToken } from '../lib/supabase'
 import { SharedBoard } from '../features/boards/SharedBoard'
 
 function Workspace() {
   const { session, signOut } = useAuth()
   const ownerId = session!.user.id
-  const [selected, setSelected] = useState<string | null>(null)
-  const [archived, setArchived] = useState(false)
-  const [timetable, setTimetable] = useState(false)
-  const [boardsOpen, setBoardsOpen] = useState(true)
-  const [collapsed, setCollapsed] = useState(() => window.innerWidth < 760)
+  const [page, setPage] = useState<
+    'boards' | 'archive' | 'plan' | 'week' | 'focus'
+  >('boards')
+  const [boardId, setBoardId] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [dark, setDark] = useState(
     () => localStorage.getItem('ergon-theme') === 'dark',
@@ -43,6 +37,7 @@ function Workspace() {
     queryFn: () => listBoards(ownerId),
   })
   const boards = query.data ?? []
+  const activeBoards = boards.filter((board) => !board.archived_at)
   const metadata = session!.user.user_metadata
   const name =
     metadata?.full_name ??
@@ -55,10 +50,15 @@ function Workspace() {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     localStorage.setItem('ergon-theme', dark ? 'dark' : 'light')
   }, [dark])
-  function overview(showArchived = false) {
-    setSelected(null)
-    setTimetable(false)
-    setArchived(showArchived)
+  function openBoard(id: string) {
+    setBoardId(id)
+    setPage('plan')
+  }
+  function openPlan() {
+    const board =
+      boards.find((board) => board.id === boardId) ?? activeBoards[0]
+    if (board) openBoard(board.id)
+    else setPage('boards')
   }
   async function logout() {
     setPending(true)
@@ -68,179 +68,139 @@ function Workspace() {
       setPending(false)
     }
   }
-  const sidebarControl = (
-    <button
-      className="icon-button sidebar-toggle"
-      onClick={() => setCollapsed(!collapsed)}
-      aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-      aria-expanded={!collapsed}
-      aria-controls="sidebar"
-    >
-      {collapsed ? (
-        <PanelLeftOpen aria-hidden="true" />
-      ) : (
-        <PanelLeftClose aria-hidden="true" />
-      )}
-    </button>
+  const picture = avatar ? (
+    <img
+      className="profile-avatar"
+      src={avatar}
+      alt="GitHub profile"
+      referrerPolicy="no-referrer"
+    />
+  ) : (
+    <span className="profile-avatar">
+      <GitHubIcon />
+    </span>
   )
+  const shell: Shell = {
+    home: (
+      <button
+        className="brand"
+        aria-label="All boards"
+        title="All boards"
+        onClick={() => setPage('boards')}
+      >
+        <BrandMark />
+      </button>
+    ),
+    switcher: (
+      <Menu label="Switch board" icon={<ChevronDown aria-hidden="true" />}>
+        {activeBoards.map((board) => (
+          <button
+            className="menu-item"
+            key={board.id}
+            aria-current={board.id === boardId ? 'page' : undefined}
+            onClick={() => openBoard(board.id)}
+          >
+            {board.title}
+          </button>
+        ))}
+        <hr />
+        <button className="menu-item" onClick={() => setPage('boards')}>
+          <Columns3 aria-hidden="true" />
+          Boards
+        </button>
+        <button className="menu-item" onClick={() => setPage('archive')}>
+          <Archive aria-hidden="true" />
+          Archived boards
+        </button>
+      </Menu>
+    ),
+    nav: (
+      <nav className="view-nav" aria-label="Views">
+        <button
+          aria-current={page === 'plan' ? 'page' : undefined}
+          onClick={openPlan}
+        >
+          Plan
+        </button>
+        <button
+          aria-current={page === 'week' ? 'page' : undefined}
+          onClick={() => setPage('week')}
+        >
+          Week
+        </button>
+        <button
+          aria-current={page === 'focus' ? 'page' : undefined}
+          onClick={() => setPage('focus')}
+        >
+          Focus
+        </button>
+      </nav>
+    ),
+    account: (
+      <Menu label="Account" icon={picture}>
+        <div className="menu-profile">
+          <span aria-hidden="true">{picture}</span>
+          <strong>{String(name)}</strong>
+        </div>
+        <ColourPicker />
+        <hr />
+        <button
+          className="menu-item"
+          onClick={() => setDark(!dark)}
+          aria-label={dark ? 'Use light mode' : 'Use dark mode'}
+        >
+          {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+          {dark ? 'Light mode' : 'Dark mode'}
+        </button>
+        <Portability ownerId={ownerId} />
+        <button
+          className="menu-item"
+          disabled={pending}
+          onClick={() => void logout()}
+        >
+          <LogOut aria-hidden="true" />
+          Sign out
+        </button>
+      </Menu>
+    ),
+  }
+  const archived = page === 'archive'
   return (
-    <div className={`app-layout ${collapsed ? 'sidebar-collapsed' : ''}`}>
+    <div className="app-layout">
       <a className="skip-link" href="#workspace">
         Skip to workspace
       </a>
-      <aside id="sidebar" className="sidebar" aria-label="Workspace navigation">
-        <button
-          className="brand"
-          aria-label="Ergon home"
-          onClick={() => overview()}
-        >
-          <span className="brand-mark" aria-hidden="true">
-            e
-          </span>
-          <span className="sidebar-label">ergon</span>
-        </button>
-        <nav aria-label="Main navigation">
-          <div className="boards-navigation">
-            <button
-              className="nav-item"
-              aria-label="Boards"
-              aria-current={
-                !selected && !archived && !timetable ? 'page' : undefined
-              }
-              onClick={() => overview()}
-            >
-              <Columns3 aria-hidden="true" />
-              <span className="sidebar-label">Boards</span>
-            </button>
-            {!collapsed && (
-              <button
-                className="icon-button boards-disclosure"
-                aria-label={boardsOpen ? 'Hide board list' : 'Show board list'}
-                aria-expanded={boardsOpen}
-                aria-controls="sidebar-boards"
-                onClick={() => setBoardsOpen(!boardsOpen)}
-              >
-                <ChevronDown
-                  className={`nav-chevron ${boardsOpen ? 'is-open' : ''}`}
-                  aria-hidden="true"
-                />
-              </button>
-            )}
-          </div>
-          {boardsOpen && !collapsed && (
-            <div id="sidebar-boards" className="sidebar-boards">
-              {boards
-                .filter((board) => !board.archived_at)
-                .map((board) => (
-                  <button
-                    className="sidebar-board"
-                    key={board.id}
-                    aria-current={
-                      selected === board.id && !timetable ? 'page' : undefined
-                    }
-                    onClick={() => {
-                      setTimetable(false)
-                      setSelected(board.id)
-                    }}
-                  >
-                    {board.title}
-                  </button>
-                ))}
-            </div>
-          )}
-          <button
-            className="nav-item"
-            aria-label="Timetable"
-            aria-current={timetable ? 'page' : undefined}
-            onClick={() => {
-              setSelected(null)
-              setTimetable(true)
-            }}
-          >
-            <CalendarDays aria-hidden="true" />
-            <span className="sidebar-label">Timetable</span>
-          </button>
-          <button
-            className="nav-item archive-nav"
-            aria-label="Archived boards"
-            aria-current={
-              !selected && archived && !timetable ? 'page' : undefined
-            }
-            onClick={() => overview(true)}
-          >
-            <Archive aria-hidden="true" />
-            <span className="sidebar-label">Archive</span>
-          </button>
-        </nav>
-        <div className="sidebar-account">
-          <Portability ownerId={ownerId} />
-          <button
-            className="signout-button"
-            onClick={() => setDark(!dark)}
-            aria-label={dark ? 'Use light mode' : 'Use dark mode'}
-          >
-            {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
-            <span className="sidebar-label">
-              {dark ? 'Light mode' : 'Dark mode'}
-            </span>
-          </button>
-          <div className="profile" title={String(name)}>
-            {avatar ? (
-              <img
-                className="profile-avatar"
-                src={avatar}
-                alt="GitHub profile"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <span className="profile-avatar">
-                <GitHubIcon />
-              </span>
-            )}
-            <strong className="sidebar-label profile-copy">
-              {String(name)}
-            </strong>
-          </div>
-          <button
-            className="signout-button"
-            disabled={pending}
-            onClick={() => void logout()}
-            aria-label="Sign out"
-          >
-            <LogOut aria-hidden="true" />
-            <span className="sidebar-label">Sign out</span>
-          </button>
-        </div>
-      </aside>
       <main
         id="workspace"
-        className={`workspace ${selected || timetable ? 'board-workspace' : ''}`}
+        className={`workspace ${page === 'boards' || page === 'archive' ? '' : 'board-workspace'}`}
         tabIndex={-1}
       >
-        {timetable ? (
-          <Suspense fallback={<p role="status">Loading timetable…</p>}>
-            <Timetable
-              key={selected ?? 'all-boards'}
-              ownerId={ownerId}
-              boardId={selected ?? ''}
-              sidebarControl={sidebarControl}
-            />
+        {page === 'week' ? (
+          <Suspense fallback={<p role="status">Loading week…</p>}>
+            <Timetable ownerId={ownerId} shell={shell} />
           </Suspense>
-        ) : selected ? (
+        ) : page === 'focus' ? (
+          <Focus ownerId={ownerId} shell={shell} onPlan={openPlan} />
+        ) : page === 'plan' && boardId ? (
           <Kanban
-            key={selected}
+            key={boardId}
             ownerId={ownerId}
-            boardId={selected}
-            boardPreview={boards.find((board) => board.id === selected)}
-            sidebarControl={sidebarControl}
-            onTimetable={() => setTimetable(true)}
-            onBack={() => overview()}
+            boardId={boardId}
+            boardPreview={boards.find((board) => board.id === boardId)}
+            shell={shell}
+            onBack={() => {
+              setBoardId(null)
+              setPage('boards')
+            }}
           />
         ) : (
           <>
             <header className="workspace-header">
-              {sidebarControl}
+              {shell.home}
               <h1>{archived ? 'Archive' : 'Boards'}</h1>
+              {shell.nav}
+              <span className="header-space" />
+              {shell.account}
             </header>
             <div className="workspace-content">
               {query.isError && (
@@ -257,8 +217,14 @@ function Workspace() {
                   (board) => Boolean(board.archived_at) === archived,
                 )}
                 archived={archived}
-                onSelect={setSelected}
+                onSelect={openBoard}
               />
+              <button
+                className="text-button archive-link"
+                onClick={() => setPage(archived ? 'boards' : 'archive')}
+              >
+                {archived ? 'Back to boards' : 'Archived boards'}
+              </button>
             </div>
           </>
         )}

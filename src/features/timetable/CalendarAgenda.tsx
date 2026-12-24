@@ -1,7 +1,10 @@
+import { Fragment } from 'react'
 import type { Board, Card } from '../../domain/kanban'
 import type { ScheduledSession } from '../../domain/scheduling'
 import { localDateTime, sessionsOnDate } from '../../domain/scheduling'
 import { sessionTimeLabel } from '../../domain/calendarExperience'
+import { formatLength } from '../../domain/length'
+import type { Gap } from '../../domain/length'
 import './calendarExperience.css'
 
 export function CalendarAgenda({
@@ -11,6 +14,9 @@ export function CalendarAgenda({
   boards,
   sessions,
   conflicts,
+  isNow,
+  gaps = [],
+  onGap,
   onSession,
   onTask,
 }: {
@@ -20,6 +26,9 @@ export function CalendarAgenda({
   boards: Board[]
   sessions: ScheduledSession[]
   conflicts: Set<string>
+  isNow: (session: ScheduledSession) => boolean
+  gaps?: Gap[]
+  onGap?: (gap: Gap) => void
   onSession: (session: ScheduledSession) => void
   onTask: (card: Card) => void
 }) {
@@ -42,7 +51,33 @@ export function CalendarAgenda({
               (a.due_time ?? '').localeCompare(b.due_time ?? '') ||
               a.title.localeCompare(b.title),
           )
-        if (!daySessions.length && !deadlines.length) return null
+        if (!daySessions.length && !deadlines.length && !gaps.length)
+          return null
+        // Fill buttons sit between the sessions they separate.
+        const before = (
+          session?: ScheduledSession,
+          previous?: ScheduledSession,
+        ) =>
+          gaps
+            .filter(
+              (gap) =>
+                (!session || gap.start < Date.parse(session.starts_at)) &&
+                (!previous || gap.start >= Date.parse(previous.starts_at)),
+            )
+            .map((gap) => (
+              <button
+                key={gap.start}
+                type="button"
+                className="agenda-gap"
+                onClick={() => onGap?.(gap)}
+              >
+                Fill {formatLength((gap.end - gap.start) / 60_000)}
+                <span className="sr-only">
+                  {' '}
+                  from {time(new Date(gap.start).toISOString(), date)}
+                </span>
+              </button>
+            ))
         return (
           <section
             className="agenda-day"
@@ -76,38 +111,42 @@ export function CalendarAgenda({
                 )}
               </button>
             ))}
-            {daySessions.map((session) => {
+            {daySessions.map((session, index) => {
               const card = cards.find((card) => card.id === session.card_id)
               if (!card) return null
               const board = boards.find((board) => board.id === card.board_id)
               return (
-                <button
-                  key={session.id}
-                  type="button"
-                  className={`agenda-entry ${card.completed_at ? 'session-completed' : ''}`}
-                  onClick={() => onSession(session)}
-                  aria-label={`Edit session ${card.title}, ${sessionTimeLabel(session.starts_at, timezone)} to ${sessionTimeLabel(session.ends_at, timezone)}${card.completed_at ? ', completed' : ''}${conflicts.has(session.id) ? ', overlap' : ''}`}
-                >
-                  <span className="agenda-time">
-                    {time(session.starts_at, date)} –{' '}
-                    {time(session.ends_at, date)}
-                  </span>
-                  <strong>{card.title}</strong>
-                  <span className="muted">{board?.title}</span>
-                  {card.completed_at && (
-                    <span className="calendar-completed">Completed</span>
-                  )}
-                  {(card.archived_at || board?.archived_at) && (
-                    <span className="muted">Archived task or board</span>
-                  )}
-                  {conflicts.has(session.id) && (
-                    <span className="calendar-overlap">
-                      Overlaps another session
+                <Fragment key={session.id}>
+                  {before(session, daySessions[index - 1])}
+                  <button
+                    type="button"
+                    className={`agenda-entry session-entry ${card.completed_at ? 'session-completed' : isNow(session) ? 'session-now' : ''}`}
+                    onClick={() => onSession(session)}
+                    aria-label={`Edit session ${card.title}, ${sessionTimeLabel(session.starts_at, timezone)} to ${sessionTimeLabel(session.ends_at, timezone)}${card.completed_at ? ', completed' : ''}${conflicts.has(session.id) ? ', overlap' : ''}`}
+                  >
+                    <span className="agenda-time">
+                      {time(session.starts_at, date)} –{' '}
+                      {time(session.ends_at, date)}
                     </span>
-                  )}
-                </button>
+                    <strong>{card.title}</strong>
+                    <span className="muted">{board?.title}</span>
+                    {card.completed_at && (
+                      <span className="calendar-completed">Completed</span>
+                    )}
+                    {!card.completed_at && isNow(session) && <span>Now</span>}
+                    {(card.archived_at || board?.archived_at) && (
+                      <span className="muted">Archived task or board</span>
+                    )}
+                    {conflicts.has(session.id) && (
+                      <span className="calendar-overlap">
+                        Overlaps another session
+                      </span>
+                    )}
+                  </button>
+                </Fragment>
               )
             })}
+            {before(undefined, daySessions.at(-1))}
           </section>
         )
       })}
@@ -115,7 +154,8 @@ export function CalendarAgenda({
         (date) =>
           cards.some((card) => card.due_date === date) ||
           sessionsOnDate(sessions, date, timezone).length,
-      ) && <p className="muted">No tasks for these dates.</p>}
+      ) &&
+        !gaps.length && <p className="muted">No tasks for these dates.</p>}
     </div>
   )
 }

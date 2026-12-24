@@ -1,9 +1,18 @@
-# 0001 — Single application with Supabase
+# 0001: One application with Supabase
 
-Status: accepted
+**Status:** accepted, October 2026
 
-Use the requested React/TypeScript/Vite stack with Supabase directly. A root application avoids workspace tooling without a second package. Feature folders keep presentation and data operations distinct without creating layers for unused features.
+## Decision
 
-Use the official Vite scaffold's Oxlint, TypeScript, Prettier, Vitest, and Playwright as quality gates. Choose the calendar only after testing external dragging, resizing, timezone/DST handling, mobile agenda, keyboard alternatives, bundle size, and licensing.
+Build one React, TypeScript and Vite application that uses Supabase directly. Keep feature folders, shared rules and data access separate inside it.
 
-GitHub OAuth uses Supabase PKCE and persistent sessions. Query caches are cleared on identity changes to avoid carrying private data between users. No service-role key may enter the frontend.
+## Why
+
+- There is only one thing to deploy, so a workspace of packages would add tooling and no benefit.
+- Row-level security puts access rules next to the data, so an API service would mostly repeat them.
+
+## Consequences
+
+- No service-role key may reach the browser.
+- Cached data is cleared when the signed-in account changes.
+- Rules that need a transaction live in SQL functions.

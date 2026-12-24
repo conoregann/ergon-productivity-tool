@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { installBackend } from './backend.js'
+import { choose } from './menus.js'
 
 const editor = '00000000-0000-0000-0000-000000000002'
 
@@ -11,7 +12,7 @@ test('owner enables sharing and revokes the old link', async ({
   await page.getByRole('button', { name: 'New board', exact: true }).click()
   await page.getByLabel('Board name', { exact: true }).fill('Shared planning')
   await page.getByRole('button', { name: 'Create board', exact: true }).click()
-  await page.getByRole('button', { name: 'Share board', exact: true }).click()
+  await choose(page, 'Board options', 'Share board')
   const access = page.getByLabel('Link access')
   await expect(access).toHaveValue('private')
   await access.selectOption('viewer')
@@ -24,9 +25,9 @@ test('owner enables sharing and revokes the old link', async ({
   await page.screenshot({ path: testInfo.outputPath('sharing-settings.png') })
   await page.keyboard.press('Escape')
   await expect(
-    page.getByRole('button', { name: 'Share board', exact: true }),
+    page.getByRole('button', { name: 'Board options', exact: true }),
   ).toBeFocused()
-  await page.getByRole('button', { name: 'Share board', exact: true }).click()
+  await choose(page, 'Board options', 'Share board')
   await access.selectOption('private')
   await expect(link).toHaveCount(0)
   await expect(access).toBeEnabled()
@@ -83,6 +84,7 @@ for (const role of ['viewer', 'editor'] as const) {
           updated_at: '',
           due_date: null,
           due_time: null,
+          duration_minutes: 60,
           priority: 'high',
           completed_at: null,
           archived_at: null,

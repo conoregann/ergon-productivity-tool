@@ -98,6 +98,7 @@ export type Database = {
           completed_at: string | null
           priority: string
           due_time: string | null
+          duration_minutes: number
         }
         Insert: {
           id?: string
@@ -115,6 +116,7 @@ export type Database = {
           completed_at?: string | null
           priority?: string
           due_time?: string | null
+          duration_minutes?: number
         }
         Update: {
           id?: string
@@ -132,6 +134,7 @@ export type Database = {
           completed_at?: string | null
           priority?: string
           due_time?: string | null
+          duration_minutes?: number
         }
         Relationships: []
       }
@@ -287,6 +290,7 @@ export type Database = {
           p_priority?: string | null
           p_label_ids?: Json | null
           p_due_time?: string | null
+          p_duration_minutes?: number | null
         }
         Returns: string
       }
@@ -420,6 +424,7 @@ export type Database = {
           p_priority?: string | null
           p_label_ids?: Json | null
           p_due_time?: string | null
+          p_duration_minutes?: number | null
         }
         Returns: undefined
       }

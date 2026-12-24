@@ -7,19 +7,29 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
+  AlignLeft,
+  ArrowRight,
   Check,
   GripVertical,
   Plus,
   CalendarDays,
+  Clock,
   MoreHorizontal,
 } from 'lucide-react'
 import { Rename } from '../../app/Rename'
 import type { Card, Column, Label } from '../../domain/kanban'
+import { formatLength } from '../../domain/length'
+import { Priority } from './Priority'
+import { cardClass, cardSize } from './appearance'
+import { cardState } from './useDayPlan'
+import type { CardTiming } from './useDayPlan'
 
 type Props = {
   column: Column
   cards: Card[]
   labelsForCard: (card: Card) => Label[]
+  timingForCard: (card: Card) => CardTiming | undefined
+  onPlanCard?: ((card: Card) => void) | undefined
   disabled: boolean
   onEdit: () => void
   onAdd: () => void
@@ -32,9 +42,11 @@ type Props = {
 export function CardContent({
   card,
   labels = [],
+  timing,
 }: {
   card: Card
   labels?: Label[]
+  timing?: CardTiming | undefined
 }) {
   return (
     <>
@@ -42,12 +54,7 @@ export function CardContent({
         <h4>{card.title}</h4>
         {(card.priority !== 'none' || labels.length > 0) && (
           <div className="task-markers">
-            {card.priority !== 'none' && (
-              <span className={`priority priority-${card.priority}`}>
-                <span aria-hidden="true" className="priority-dot" />
-                {card.priority.charAt(0).toUpperCase() + card.priority.slice(1)}
-              </span>
-            )}
+            <Priority value={card.priority} />
             {labels.map((label) => (
               <span
                 className="card-label-tab"
@@ -61,14 +68,20 @@ export function CardContent({
           </div>
         )}
       </div>
-      {card.description && (
-        <p className="task-description">{card.description}</p>
-      )}
       <div className="task-meta">
         {card.completed_at && (
           <span className="quiet-badge completion-badge">
             <Check aria-hidden="true" />
             Completed
+          </span>
+        )}
+        {timing && (
+          <span className="task-timing">
+            <Clock aria-hidden="true" />
+            {timing.state === 'planned' && (
+              <span className="sr-only">Planned </span>
+            )}
+            {timing.label}
           </span>
         )}
         {card.due_date && (
@@ -86,6 +99,12 @@ export function CardContent({
             </time>
           </span>
         )}
+        {card.description && (
+          <AlignLeft role="img" aria-label="Has a description" />
+        )}
+        <span className="task-length">
+          {formatLength(card.duration_minutes)}
+        </span>
       </div>
     </>
   )
@@ -94,15 +113,19 @@ export function CardContent({
 function TaskCard({
   card,
   labels,
+  timing,
   disabled,
   onEdit,
+  onPlan,
   dropTarget,
 }: {
   dropTarget: boolean
   card: Card
   labels: Label[]
+  timing: CardTiming | undefined
   disabled: boolean
   onEdit: () => void
+  onPlan: (() => void) | undefined
 }) {
   const {
     attributes,
@@ -143,10 +166,12 @@ function TaskCard({
         if (!disabled && !dragged.current) onEdit()
       }}
       style={{
+        ...cardSize(card),
         transform: isDragging ? undefined : CSS.Transform.toString(transform),
         transition,
       }}
-      className={`task-card ${isDragging ? 'drag-source' : ''} ${dropTarget ? 'card-drop-target' : ''}`}
+      data-state={cardState(card, timing)}
+      className={`${cardClass(card)} ${isDragging ? 'drag-source' : ''} ${dropTarget ? 'card-drop-target' : ''}`}
     >
       <div
         ref={setActivatorNodeRef}
@@ -160,8 +185,25 @@ function TaskCard({
           }
         }}
       >
-        <CardContent card={card} labels={labels} />
+        <CardContent card={card} labels={labels} timing={timing} />
       </div>
+      {onPlan && !timing && !card.completed_at && (
+        <button
+          type="button"
+          className="icon-button plan-task"
+          aria-label={`Plan ${card.title} in the next free time`}
+          title="Plan in the next free time"
+          disabled={disabled}
+          onMouseDown={(event) => event.stopPropagation()}
+          onTouchStart={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation()
+            onPlan()
+          }}
+        >
+          <ArrowRight aria-hidden="true" />
+        </button>
+      )}
     </li>
   )
 }
@@ -170,6 +212,8 @@ export function KanbanColumn({
   column,
   cards,
   labelsForCard,
+  timingForCard,
+  onPlanCard,
   disabled,
   onEdit,
   onAdd,
@@ -259,9 +303,11 @@ export function KanbanColumn({
                 key={card.id}
                 card={card}
                 labels={labelsForCard(card)}
+                timing={timingForCard(card)}
                 disabled={disabled}
                 dropTarget={dropTarget === 'card:' + card.id}
                 onEdit={() => onEditCard(card)}
+                onPlan={onPlanCard && (() => onPlanCard(card))}
               />
             ))}
           </ul>

@@ -300,6 +300,7 @@ export async function installBackend(page: Page) {
         priority: String(args.p_priority ?? 'none'),
         due_date: args.p_due_date as string | null,
         due_time: args.p_due_time as string | null,
+        duration_minutes: Number(args.p_duration_minutes ?? 60),
         archived_at: null,
         completed_at: null,
         position: snapshot.cards.filter((card) => card.column_id === columnId)
@@ -313,6 +314,7 @@ export async function installBackend(page: Page) {
         priority: args.p_priority ?? card.priority,
         due_date: args.p_due_date,
         due_time: args.p_due_time as string | null,
+        duration_minutes: args.p_duration_minutes ?? card.duration_minutes,
         archived_at: args.p_archived ? new Date().toISOString() : null,
         completed_at: args.p_completed ? new Date().toISOString() : null,
       })

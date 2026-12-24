@@ -39,6 +39,7 @@ const card = (
   priority: 'none',
   due_date: null,
   due_time: null,
+  duration_minutes: 60,
   completed_at: null,
   archived_at: archived ? '2026-10-08T09:00:00Z' : null,
 })
@@ -146,6 +147,7 @@ it('combines case-insensitive text, label, priority and completion filters witho
       archived_at: null,
       due_date: null,
       due_time: null,
+      duration_minutes: 60,
     },
     labelIds: ['label'],
   })

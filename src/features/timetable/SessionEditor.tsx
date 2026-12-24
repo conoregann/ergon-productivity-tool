@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { Dialog } from '../../app/Dialog'
 import { sessionTimeLabel } from '../../domain/calendarExperience'
-import { localInput, interval, overlaps } from '../../domain/scheduling'
+import {
+  interval,
+  localInput,
+  overlaps,
+  toInstant,
+} from '../../domain/scheduling'
 import type { Session } from '../../domain/scheduling'
 import type { Board, Card } from '../../domain/kanban'
 import { SchedulingConflictError } from '../scheduling/api'
@@ -48,6 +53,25 @@ export function SessionEditor({
     card?.archived_at ||
     boards.find((board) => board.id === card?.board_id)?.archived_at,
   )
+  function chooseTask(id: string) {
+    setCardId(id)
+    const minutes = cards.find((card) => card.id === id)?.duration_minutes
+    const from = start === initialStart ? draft.start : toUtc(start)
+    if (minutes && from)
+      setEnd(
+        localInput(
+          new Date(Date.parse(from) + minutes * 60_000).toISOString(),
+          timezone,
+        ),
+      )
+  }
+  function toUtc(local: string) {
+    try {
+      return toInstant(local, timezone)
+    } catch {
+      return null
+    }
+  }
   const conflict = error instanceof SchedulingConflictError
   function times() {
     return interval(
@@ -121,7 +145,7 @@ export function SessionEditor({
               value={cardId}
               disabled={Boolean(draft.session)}
               required
-              onChange={(event) => setCardId(event.target.value)}
+              onChange={(event) => chooseTask(event.target.value)}
             >
               <option value="">Choose a task</option>
               {cards

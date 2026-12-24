@@ -12,6 +12,7 @@ import { Dialog } from '../../app/Dialog'
 import { DatePicker } from './DatePicker'
 import { DueTime } from './DueTime'
 import { boardBackgrounds } from './appearance'
+import { defaultLength, formatLength, lengthOptions } from '../../domain/length'
 import type { BoardSnapshot, Card, Column, Command } from '../../domain/kanban'
 
 export type EditorState =
@@ -59,6 +60,9 @@ export function Editor({
   )
   const [priority, setPriority] = useState(
     editor.kind === 'card' ? (editor.card?.priority ?? 'none') : 'none',
+  )
+  const [minutes, setMinutes] = useState(
+    (editor.kind === 'card' && editor.card?.duration_minutes) || defaultLength,
   )
   const [deadline, setDeadline] = useState(
     editor.kind === 'card' ? (editor.card?.due_date ?? '') : '',
@@ -136,6 +140,7 @@ export function Editor({
       title: title.trim(),
       description,
       priority,
+      duration_minutes: minutes,
       due_date: deadline || null,
       due_time: deadline && dueTime ? dueTime : null,
       completed_at: completed
@@ -315,11 +320,37 @@ export function Editor({
                     value={priority}
                     onChange={(event) => setPriority(event.target.value)}
                   >
-                    <option value="none">No priority</option>
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
+                    <option value="none" data-priority="none">
+                      No priority
+                    </option>
+                    <option value="low" data-priority="low">
+                      Low
+                    </option>
+                    <option value="medium" data-priority="medium">
+                      Medium
+                    </option>
+                    <option value="high" data-priority="high">
+                      High
+                    </option>
+                    <option value="urgent" data-priority="urgent">
+                      Urgent
+                    </option>
+                  </select>
+                </div>
+                <div className="form-field">
+                  <label htmlFor="card-length">Length</label>
+                  <select
+                    id="card-length"
+                    value={minutes}
+                    onChange={(event) => setMinutes(Number(event.target.value))}
+                  >
+                    {[...new Set([...lengthOptions, minutes])]
+                      .sort((a, b) => a - b)
+                      .map((option) => (
+                        <option key={option} value={option}>
+                          {formatLength(option)}
+                        </option>
+                      ))}
                   </select>
                 </div>
                 <DatePicker
