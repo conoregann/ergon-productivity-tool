@@ -512,9 +512,12 @@ test('scrolls horizontally over every column and keeps vertical scrolling local'
   const box = await zone.boundingBox()
   if (!box) throw new Error('Column unavailable')
   await page.mouse.move(box.x + 40, box.y + 80)
-  await page.mouse.wheel(0, 200)
+  // The browser may still be sending the wheel to the last sideways scroll.
   await expect
-    .poll(() => zone.evaluate((el) => el.scrollTop))
+    .poll(async () => {
+      await page.mouse.wheel(0, 200)
+      return zone.evaluate((el) => el.scrollTop)
+    })
     .toBeGreaterThan(0)
   expect(await grid.evaluate((el) => el.scrollLeft)).toBe(0)
 })

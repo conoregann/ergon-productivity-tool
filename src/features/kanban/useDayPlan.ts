@@ -38,6 +38,7 @@ export function useDayPlan(ownerId: string, enabled: boolean) {
     10,
   )
   const planning = useMutation({
+    mutationKey: ['plan', ownerId],
     mutationFn: ({ card, start }: { card: Card; start: number }) =>
       executeSchedulingCommand({
         kind: 'create',
@@ -47,8 +48,8 @@ export function useDayPlan(ownerId: string, enabled: boolean) {
         ends_at: new Date(start + card.duration_minutes * 60_000).toISOString(),
       }),
     // Show the block in place at once; the refetch confirms or removes it.
-    onMutate: async ({ card, start }) => {
-      await cache.cancelQueries({ queryKey })
+    onMutate: ({ card, start }) => {
+      void cache.cancelQueries({ queryKey })
       cache.setQueryData<SchedulingSnapshot>(
         queryKey,
         (current) =>
@@ -73,7 +74,11 @@ export function useDayPlan(ownerId: string, enabled: boolean) {
       )
     },
     onError: (error) => setMessage(error.message),
-    onSettled: () => cache.invalidateQueries({ queryKey }),
+    // Tasks planned in quick succession refetch once, after the last save.
+    onSettled: () => {
+      if (cache.isMutating({ mutationKey: ['plan', ownerId] }) === 1)
+        return cache.invalidateQueries({ queryKey })
+    },
   })
 
   function timeLabel(instant: string) {
@@ -123,7 +128,6 @@ export function useDayPlan(ownerId: string, enabled: boolean) {
     }
   }
   function plan(card: Card, minutes?: number) {
-    if (planning.isPending) return
     const slot = slotFor(card, minutes)
     if (!slot) {
       setMessage(

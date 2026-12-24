@@ -389,3 +389,28 @@ test('keeps the profile picture round and gives lists the menu style', async ({
     'rgb(209, 37, 27)',
   )
 })
+
+test('plans several tasks in a row without waiting for each save', async ({
+  page,
+}) => {
+  const control = await setup(page)
+  await openBoard(page)
+  await page.route('**/rpc/create_session', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    await route.fallback()
+  })
+  await page
+    .getByRole('button', {
+      name: 'Plan Quarterly figures in the next free time',
+    })
+    .click()
+  await page
+    .getByRole('button', { name: 'Plan Book flights in the next free time' })
+    .click()
+  await expect(task(page, 'Quarterly figures')).toContainText('Planned 11:30')
+  await expect(task(page, 'Book flights')).toContainText('Planned 13:00')
+  await expect.poll(() => control.seed.sessions.size).toBe(6)
+  await expect(page.getByRole('region', { name: 'Today' })).toContainText(
+    '3h 30m free',
+  )
+})
