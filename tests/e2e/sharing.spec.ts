@@ -84,6 +84,7 @@ for (const role of ['viewer', 'editor'] as const) {
           updated_at: '',
           due_date: null,
           due_time: null,
+          duration_minutes: 60,
           priority: 'high',
           completed_at: null,
           archived_at: null,

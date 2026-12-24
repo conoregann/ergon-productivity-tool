@@ -7,6 +7,8 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
+  AlignLeft,
+  ArrowRight,
   Check,
   GripVertical,
   Plus,
@@ -16,14 +18,17 @@ import {
 } from 'lucide-react'
 import { Rename } from '../../app/Rename'
 import type { Card, Column, Label } from '../../domain/kanban'
-import { cardState } from './useTaskTimings'
-import type { CardTiming } from './useTaskTimings'
+import { formatLength } from '../../domain/length'
+import { cardClass, cardSize } from './appearance'
+import { cardState } from './useDayPlan'
+import type { CardTiming } from './useDayPlan'
 
 type Props = {
   column: Column
   cards: Card[]
   labelsForCard: (card: Card) => Label[]
   timingForCard: (card: Card) => CardTiming | undefined
+  onPlanCard?: ((card: Card) => void) | undefined
   disabled: boolean
   onEdit: () => void
   onAdd: () => void
@@ -66,9 +71,6 @@ export function CardContent({
           </div>
         )}
       </div>
-      {card.description && (
-        <p className="task-description">{card.description}</p>
-      )}
       <div className="task-meta">
         {card.completed_at && (
           <span className="quiet-badge completion-badge">
@@ -100,6 +102,12 @@ export function CardContent({
             </time>
           </span>
         )}
+        {card.description && (
+          <AlignLeft role="img" aria-label="Has a description" />
+        )}
+        <span className="task-length">
+          {formatLength(card.duration_minutes)}
+        </span>
       </div>
     </>
   )
@@ -111,6 +119,7 @@ function TaskCard({
   timing,
   disabled,
   onEdit,
+  onPlan,
   dropTarget,
 }: {
   dropTarget: boolean
@@ -119,6 +128,7 @@ function TaskCard({
   timing: CardTiming | undefined
   disabled: boolean
   onEdit: () => void
+  onPlan: (() => void) | undefined
 }) {
   const {
     attributes,
@@ -159,11 +169,12 @@ function TaskCard({
         if (!disabled && !dragged.current) onEdit()
       }}
       style={{
+        ...cardSize(card),
         transform: isDragging ? undefined : CSS.Transform.toString(transform),
         transition,
       }}
       data-state={cardState(card, timing)}
-      className={`task-card ${isDragging ? 'drag-source' : ''} ${dropTarget ? 'card-drop-target' : ''}`}
+      className={`${cardClass(card)} ${isDragging ? 'drag-source' : ''} ${dropTarget ? 'card-drop-target' : ''}`}
     >
       <div
         ref={setActivatorNodeRef}
@@ -179,6 +190,23 @@ function TaskCard({
       >
         <CardContent card={card} labels={labels} timing={timing} />
       </div>
+      {onPlan && !timing && !card.completed_at && (
+        <button
+          type="button"
+          className="icon-button plan-task"
+          aria-label={`Plan ${card.title} in the next free time`}
+          title="Plan in the next free time"
+          disabled={disabled}
+          onMouseDown={(event) => event.stopPropagation()}
+          onTouchStart={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation()
+            onPlan()
+          }}
+        >
+          <ArrowRight aria-hidden="true" />
+        </button>
+      )}
     </li>
   )
 }
@@ -188,6 +216,7 @@ export function KanbanColumn({
   cards,
   labelsForCard,
   timingForCard,
+  onPlanCard,
   disabled,
   onEdit,
   onAdd,
@@ -281,6 +310,7 @@ export function KanbanColumn({
                 disabled={disabled}
                 dropTarget={dropTarget === 'card:' + card.id}
                 onEdit={() => onEditCard(card)}
+                onPlan={onPlanCard && (() => onPlanCard(card))}
               />
             ))}
           </ul>

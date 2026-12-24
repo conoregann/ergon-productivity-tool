@@ -11,13 +11,14 @@ A private kanban workspace with a calendar. Deadlines, scheduled work and comple
 ## Features
 
 - **Boards:** custom columns, drag and drop, priorities, labels, search and archives
+- **Task lengths:** tasks are sized by how long they take, and dragging one into today plans it into free time
 - **Calendar:** daily and weekly views, a mobile agenda, several sessions per task and overlap warnings
 - **Sharing:** links for viewing or editing that you can turn off
 - **Your data:** JSON export and import
 - **Accessible controls:** a keyboard or form alternative to every drag
 - **Appearance:** light and dark themes, with a primary and an optional secondary colour
 
-App installation and dragging tasks onto the calendar are not built yet. See the [roadmap](docs/roadmap.md).
+App installation is not built yet. See the [roadmap](docs/roadmap.md).
 
 ## Run locally
 

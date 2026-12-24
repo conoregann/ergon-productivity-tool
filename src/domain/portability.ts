@@ -76,6 +76,11 @@ const schemas = {
       v === undefined ||
       v === null ||
       (typeof v === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v)),
+    // Backups made before tasks had a length leave it out.
+    duration_minutes: (v: unknown) =>
+      v === undefined ||
+      v === null ||
+      (typeof v === 'number' && v >= 15 && v <= 480 && v % 15 === 0),
     archived_at: nullable(instant),
     completed_at: nullable(instant),
     priority: oneOf('none', 'low', 'medium', 'high', 'urgent'),

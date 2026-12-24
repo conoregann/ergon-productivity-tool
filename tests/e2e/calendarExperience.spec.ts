@@ -28,6 +28,7 @@ async function setup(page: Page) {
         position: 0,
         due_date: id === 'work' ? '2026-10-09' : null,
         due_time: null,
+        duration_minutes: 60,
         completed_at: id === 'work' ? '2026-10-08T12:00:00Z' : null,
         archived_at: null,
       },

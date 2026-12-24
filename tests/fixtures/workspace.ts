@@ -30,6 +30,7 @@ export const workspaceFixture: WorkspaceExport = {
       position: 0,
       due_date: '2026-10-09',
       due_time: null,
+      duration_minutes: 60,
       completed_at: null,
       archived_at: null,
     },

@@ -24,6 +24,7 @@ const cards = [
     title: 'Proposal',
     due_date: '2026-10-09',
     due_time: null,
+    duration_minutes: 60,
     completed_at: null,
   },
   {
@@ -32,6 +33,7 @@ const cards = [
     title: 'History',
     due_date: '2026-10-10',
     due_time: null,
+    duration_minutes: 60,
     completed_at: '2026-10-08T12:00:00Z',
     archived_at: '2026-10-08T12:00:00Z',
   },
@@ -41,6 +43,7 @@ const cards = [
     title: 'No deadline',
     due_date: null,
     due_time: null,
+    duration_minutes: 60,
     completed_at: null,
   },
 ] as Card[]

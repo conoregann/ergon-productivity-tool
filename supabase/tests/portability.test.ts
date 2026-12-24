@@ -76,8 +76,8 @@ beforeAll(async () => {
     insert into public.boards(id, title, background) values ('10000000-0000-0000-0000-000000000001', 'History', 'teal');
     insert into public.boards(title) values ('Empty');
     insert into public.columns(id, board_id, title, position) values ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Done', 3);
-    insert into public.cards(id, board_id, column_id, title, description, position, priority, due_date, due_time, completed_at, archived_at)
-      values ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Proposal', 'Long description 🌱', 2, 'urgent', '2026-10-09', '14:35', '2026-10-08T10:00:00Z', null);
+    insert into public.cards(id, board_id, column_id, title, description, position, priority, due_date, due_time, completed_at, archived_at, duration_minutes)
+      values ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Proposal', 'Long description 🌱', 2, 'urgent', '2026-10-09', '14:35', '2026-10-08T10:00:00Z', null, 90);
     insert into public.labels(id, board_id, name, color) values ('40000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Work', '#AABBCC');
     insert into public.card_labels(board_id, card_id, label_id) values ('10000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001');
     insert into public.scheduled_sessions(card_id, starts_at, ends_at) values
@@ -168,6 +168,20 @@ it('ignores supplied ownership and remaps source IDs instead of linking to exist
     'select distinct owner_id from public.boards',
   )
   expect(owners.rows).toEqual([{ owner_id: bob }])
+})
+it('imports backups made before tasks had a length as one hour', async () => {
+  await asUser(bob)
+  expect(backup.cards[0]!.duration_minutes).toBe(90)
+  await importData({
+    ...backup,
+    cards: backup.cards.map((card) => ({
+      ...card,
+      duration_minutes: undefined,
+    })),
+  })
+  expect(
+    (await exportData()).cards.map((card) => card.duration_minutes),
+  ).toContain(60)
 })
 it('denies anonymous RPC calls', async () => {
   await db.exec('reset role; set role anon;')

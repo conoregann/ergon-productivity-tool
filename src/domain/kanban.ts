@@ -23,6 +23,7 @@ export type CardFields = Pick<
   | 'completed_at'
   | 'archived_at'
   | 'priority'
+  | 'duration_minutes'
 >
 export type Command =
   | { kind: 'saveBoard'; title: string; archived: boolean; background?: string }

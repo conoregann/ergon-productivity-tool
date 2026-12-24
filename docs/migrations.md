@@ -70,7 +70,7 @@ Review the pending list and confirm when prompted. Wait for the success message.
 npx supabase migration list --linked
 ```
 
-All local versions through `20261009000700` should now have matching Remote entries. In Supabase's Table Editor, `board_shares` should exist with RLS enabled. It is normal for it to be empty until an owner enables sharing.
+All local versions through `20261224000100` should now have matching Remote entries. In Supabase's Table Editor, `board_shares` should exist with RLS enabled. It is normal for it to be empty until an owner enables sharing.
 
 Generated TypeScript database types are already committed. Applying the existing migrations does not require regenerating them or changing frontend keys.
 

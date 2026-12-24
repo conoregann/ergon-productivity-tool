@@ -19,7 +19,12 @@ async function setup(page: Page) {
     id: string,
     column: string,
     title: string,
-    extra: { priority?: string; due_date?: string; completed_at?: string } = {},
+    extra: {
+      priority?: string
+      due_date?: string
+      completed_at?: string
+      duration_minutes?: number
+    } = {},
   ) => ({
     ...base,
     id,
@@ -31,6 +36,7 @@ async function setup(page: Page) {
     position: 0,
     due_date: null,
     due_time: null,
+    duration_minutes: 60,
     completed_at: null,
     archived_at: null,
     ...extra,
@@ -54,9 +60,13 @@ async function setup(page: Page) {
       card('proposal', 'To do', 'Prepare proposal', {
         priority: 'high',
         due_date: '2026-10-16',
+        duration_minutes: 120,
       }),
-      card('flights', 'To do', 'Book flights'),
-      card('onboarding', 'In progress', 'Client onboarding'),
+      card('flights', 'To do', 'Book flights', { duration_minutes: 30 }),
+      card('figures', 'To do', 'Quarterly figures', { duration_minutes: 90 }),
+      card('onboarding', 'In progress', 'Client onboarding', {
+        duration_minutes: 90,
+      }),
       card('copy', 'In progress', 'Portfolio copy', { priority: 'low' }),
       card('notes', 'Done', 'Research notes', {
         completed_at: '2026-10-14T10:00:00Z',
@@ -156,12 +166,12 @@ test('plans the day beside the board and adds tasks from one field', async ({
   await expect(today).toContainText('Wed 14 Oct')
   await expect(today).toContainText('Portfolio copy')
   await expect(today).not.toContainText('Prepare proposal')
-  const field = page.getByRole('textbox', { name: 'New task' })
-  await field.fill('Call the printer')
+  const field = page.getByRole('textbox', { name: 'New task and length' })
+  await field.fill('Call the printer 45m')
   control.failNext = true
   await field.press('Enter')
   await expect(page.getByRole('alert')).toContainText('Simulated write failure')
-  await expect(field).toHaveValue('Call the printer')
+  await expect(field).toHaveValue('Call the printer 45m')
   await field.press('Enter')
   await expect(
     page.getByRole('region', { name: 'To do', exact: true }),
@@ -186,4 +196,89 @@ test('plans the day beside the board and adds tasks from one field', async ({
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true)
+})
+
+test('sizes tasks by length and plans them into free time', async ({
+  page,
+}, testInfo) => {
+  const control = await setup(page)
+  await openBoard(page)
+  const today = page.getByRole('region', { name: 'Today' })
+  // Now is 10:20: 7h 40m remain, less 1h 10m and 1h already planned.
+  await expect(today).toContainText('5h 30m free')
+  const height = async (title: string) =>
+    (await task(page, title).boundingBox())!.height
+  const hour = 64
+  expect(await height('Quarterly figures')).toBe(hour * 1.5)
+  expect(await height('Prepare proposal')).toBe(hour * 2)
+  expect(await height('Book flights')).toBeLessThan(hour * 0.75)
+  if (testInfo.project.name === 'chromium') {
+    const source = (await task(page, 'Quarterly figures').boundingBox())!
+    const block = (await today
+      .locator('[data-session-id=copy-session]')
+      .boundingBox())!
+    // Drop level with 13:30, which would run into the 14:00 session.
+    const top = block.y - hour / 2
+    await page.mouse.move(source.x + 20, source.y + 10)
+    await page.mouse.down()
+    await page.mouse.move(source.x + 60, source.y + 20, { steps: 3 })
+    await page.mouse.move(block.x + 60, top + 10, { steps: 12 })
+    await expect(page.locator('.drop-preview')).toContainText('12:30')
+    await page.screenshot({ path: testInfo.outputPath('drag-to-day.png') })
+    await page.mouse.up()
+  } else {
+    await page
+      .getByRole('button', {
+        name: 'Plan Quarterly figures in the next free time',
+      })
+      .click()
+  }
+  const time = testInfo.project.name === 'chromium' ? '12:30' : '11:30'
+  await expect(task(page, 'Quarterly figures')).toContainText(`Planned ${time}`)
+  await expect(today).toContainText('4h free')
+  await expect
+    .poll(() =>
+      [...control.seed.sessions.values()].find(
+        (session) => session.card_id === 'figures',
+      ),
+    )
+    .toMatchObject({ starts_at: `2026-10-14T${time}:00.000Z` })
+  expect(control.seed.boards.get('work')!.cards[2]!.column_id).toBe('To do')
+  const flights = page.getByRole('button', {
+    name: 'Plan Book flights in the next free time',
+  })
+  await flights.press('Enter')
+  await expect(flights).toHaveCount(0)
+  await expect(today).toContainText('3h 30m free')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.screenshot({ path: testInfo.outputPath('planned.png') })
+})
+
+test('explains when a task no longer fits, and undoes a failed plan', async ({
+  page,
+}, testInfo) => {
+  const control = await setup(page)
+  await openBoard(page)
+  await task(page, 'Quarterly figures').click()
+  await page.getByLabel('Length', { exact: true }).selectOption('4h')
+  await page.screenshot({ path: testInfo.outputPath('editor.png') })
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page
+    .getByRole('button', {
+      name: 'Plan Quarterly figures in the next free time',
+    })
+    .click()
+  await expect(page.locator('.plan-message')).toContainText(
+    'No free 4h left today',
+  )
+  control.failNext = true
+  await page
+    .getByRole('button', { name: 'Plan Book flights in the next free time' })
+    .click()
+  await expect(page.locator('.plan-message')).toContainText(
+    'Simulated write failure',
+  )
+  await expect(task(page, 'Book flights')).not.toContainText('Planned')
+  expect(control.seed.sessions.size).toBe(4)
 })

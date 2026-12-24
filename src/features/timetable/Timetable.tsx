@@ -22,6 +22,7 @@ import {
   visibleDates,
 } from '../../domain/scheduling'
 import type { ScheduledSession } from '../../domain/scheduling'
+import { formatLength, freeMinutes } from '../../domain/length'
 import {
   conflictingSessionIds,
   deadlineCards,
@@ -178,6 +179,14 @@ export function Timetable({
   const sessions = (data?.sessions ?? []).filter((session) =>
     cards.some((card) => card.id === session.card_id),
   )
+  // A finished task no longer holds its time.
+  const heldSessions = (data?.sessions ?? []).filter(
+    (session) =>
+      !data?.cards.find((card) => card.id === session.card_id)?.completed_at,
+  )
+  /** Free working time from now on; null for past days and before loading. */
+  const freeOn = (day: string) =>
+    data ? freeMinutes(heldSessions, day, preferences.timezone, now) : null
   const conflicts = conflictingSessionIds(data?.sessions ?? [])
   const activeCards = cards.filter(
     (card) =>
@@ -229,6 +238,12 @@ export function Timetable({
         end,
         session,
       })
+  }
+  function dayFree(day: Date) {
+    // The calendar passes days as UTC dates, whatever the saved timezone.
+    if ([0, 6].includes(day.getUTCDay())) return ''
+    const free = freeOn(day.toISOString().slice(0, 10))
+    return free === null ? '' : `${formatLength(free)} free`
   }
   const scheduleButton = (
     <button
@@ -296,6 +311,7 @@ export function Timetable({
               >
                 <span>{info.weekdayText}</span>
                 <strong>{info.dayNumberText}</strong>
+                <span className="calendar-day-free">{dayFree(info.date)}</span>
               </div>
             )}
             dayHeaderClass="calendar-day-cell"
@@ -450,14 +466,12 @@ export function Timetable({
       )}
     </>
   )
+  const free = freeOn(date)
   if (panel)
     return (
-      <section
-        className="timetable-calendar today-panel"
-        aria-labelledby="today-heading"
-      >
+      <section className="timetable-calendar today-panel" aria-label="Today">
         <header className="today-header">
-          <h2 id="today-heading">Today</h2>
+          <h2>{free === null ? 'Today' : `${formatLength(free)} free`}</h2>
           <time dateTime={date}>
             {new Intl.DateTimeFormat('en-GB', {
               weekday: 'short',

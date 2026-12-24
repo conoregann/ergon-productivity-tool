@@ -1,7 +1,8 @@
 import type { Shell } from '../../app/shell'
 import type { BoardSnapshot } from '../../domain/kanban'
+import { cardClass, cardSize } from './appearance'
 import { CardContent } from './KanbanColumn'
-import { cardState } from './useTaskTimings'
+import { cardState } from './useDayPlan'
 
 export function BoardViewer({
   snapshot,
@@ -38,8 +39,9 @@ export function BoardViewer({
                     )
                     .map((card) => (
                       <li
-                        className="task-card"
+                        className={cardClass(card)}
                         data-state={cardState(card)}
+                        style={cardSize(card)}
                         key={card.id}
                       >
                         <CardContent

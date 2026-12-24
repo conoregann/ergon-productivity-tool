@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import type { Column, Command } from '../../domain/kanban'
+import { parseTask } from '../../domain/length'
 
-/** Adds a task by title to the first column. Details can be filled in later. */
+/** Adds a task to the first column. A length may follow the title, as in
+ * "Call the printer 30m". */
 export function AddTask({
   column,
   disabled,
@@ -18,13 +20,15 @@ export function AddTask({
   async function add() {
     const text = title.trim()
     if (!text || !column || busy) return
+    const task = parseTask(text)
     try {
       await onAdd({
         kind: 'createCard',
         id: crypto.randomUUID(),
         columnId: column.id,
         fields: {
-          title: text,
+          title: task.title,
+          duration_minutes: task.minutes,
           description: '',
           priority: 'none',
           due_date: null,
@@ -48,8 +52,8 @@ export function AddTask({
     >
       <Plus aria-hidden="true" />
       <input
-        aria-label="New task"
-        placeholder={column ? 'Add a task' : 'Add a column first'}
+        aria-label="New task and length"
+        placeholder={column ? 'Call the printer 30m' : 'Add a column first'}
         value={title}
         maxLength={500}
         disabled={disabled || !column}
