@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 import { installBackend } from './backend.js'
+import { choose } from './menus.js'
 import { workspaceFixture } from '../fixtures/workspace.js'
 
 test('downloads JSON, validates files, previews and imports copies with keyboard controls', async ({
@@ -22,9 +23,11 @@ test('downloads JSON, validates files, previews and imports copies with keyboard
     },
   )
   await page.goto('/')
-  const trigger = page.getByRole('button', { name: 'Export and import JSON' })
-  await trigger.focus()
-  await page.keyboard.press('Enter')
+  const trigger = page.getByRole('button', { name: 'Account', exact: true })
+  await trigger.press('Enter')
+  await page
+    .getByRole('button', { name: 'Export and import JSON' })
+    .press('Enter')
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   const downloadPromise = page.waitForEvent('download')
@@ -86,7 +89,7 @@ test('shows server errors and retains the import preview for retry', async ({
     }),
   )
   await page.goto('/')
-  await page.getByRole('button', { name: 'Export and import JSON' }).click()
+  await choose(page, 'Account', 'Export and import JSON')
   await page.getByLabel('Import JSON file').setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',

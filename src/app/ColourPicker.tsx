@@ -37,8 +37,6 @@ function Swatches<T extends string>({
 }
 
 export function ColourPicker() {
-  const id = useId()
-  const [open, setOpen] = useState(false)
   const [choice, setChoice] = useState(loadColours)
   function change(next: ColourChoice) {
     setChoice(next)
@@ -46,50 +44,26 @@ export function ColourPicker() {
   }
   return (
     <>
-      <button
-        type="button"
-        className="signout-button"
-        aria-label="Colour"
-        aria-expanded={open}
-        aria-controls={id}
-        popoverTarget={id}
-      >
-        <svg className="colour-icon" viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M10 1a9 9 0 0 0 0 18z" />
-          <path d="M10 1a9 9 0 0 1 0 18z" />
-        </svg>
-        <span className="sidebar-label">Colour</span>
-      </button>
-      <div
-        id={id}
-        popover="auto"
-        role="dialog"
-        aria-label="Colour"
-        className="colour-panel"
-        onToggle={(event) => setOpen(event.newState === 'open')}
-      >
-        <Swatches
-          legend="Primary"
-          options={colours}
-          value={choice.primary}
-          onChange={(primary) =>
-            change({
-              primary,
-              secondary:
-                choice.secondary === primary ? 'none' : choice.secondary,
-            })
-          }
-        />
-        <Swatches
-          legend="Secondary"
-          options={[
-            'none' as const,
-            ...colours.filter((colour) => colour !== choice.primary),
-          ]}
-          value={choice.secondary}
-          onChange={(secondary) => change({ ...choice, secondary })}
-        />
-      </div>
+      <Swatches
+        legend="Primary"
+        options={colours}
+        value={choice.primary}
+        onChange={(primary) =>
+          change({
+            primary,
+            secondary: choice.secondary === primary ? 'none' : choice.secondary,
+          })
+        }
+      />
+      <Swatches
+        legend="Secondary"
+        options={[
+          'none' as const,
+          ...colours.filter((colour) => colour !== choice.primary),
+        ]}
+        value={choice.secondary}
+        onChange={(secondary) => change({ ...choice, secondary })}
+      />
     </>
   )
 }

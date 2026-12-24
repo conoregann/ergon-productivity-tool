@@ -15,9 +15,9 @@ async function setup(page: Page) {
   await page.getByLabel('Title', { exact: true }).fill('Write proposal')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
+  await page.getByRole('button', { name: 'Week', exact: true }).click()
   await expect(
-    page.getByRole('heading', { name: 'Timetable', exact: true }),
+    page.getByRole('heading', { name: 'Week', exact: true }),
   ).toBeVisible()
   return control
 }
@@ -76,7 +76,7 @@ test('daily and weekly planning keeps multiple sessions attached to the same tas
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(revised).toHaveCount(1)
   await page.reload()
-  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
+  await page.getByRole('button', { name: 'Week', exact: true }).click()
   await expect(revised).toHaveCount(1)
   await revised.first().click()
   await page
@@ -84,9 +84,7 @@ test('daily and weekly planning keeps multiple sessions attached to the same tas
     .click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('[data-task-id]')).toHaveCount(0)
-  if (await page.getByRole('button', { name: 'Expand sidebar' }).isVisible())
-    await page.getByRole('button', { name: 'Expand sidebar' }).click()
-  await page.getByRole('button', { name: 'Planning', exact: true }).click()
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
   await page
     .getByRole('button', { name: 'Open task Revised proposal', exact: true })
     .click()
@@ -174,7 +172,7 @@ test('pointer dragging moves and resizes a saved session', async ({
     .poll(() => Date.parse(saved().ends_at))
     .toBeGreaterThan(Date.parse(originalEnd))
   await page.reload()
-  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
+  await page.getByRole('button', { name: 'Week', exact: true }).click()
   await expect(sessions(page)).toHaveCount(1)
   expect(saved().card_id).toBe(
     [...control.seed.boards.values()][0]!.cards[0]!.id,

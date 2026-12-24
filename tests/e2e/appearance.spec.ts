@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { installBackend } from './backend.js'
+import { choose } from './menus.js'
 
 const owner_id = '00000000-0000-0000-0000-000000000001'
 const base = {
@@ -90,6 +91,7 @@ test('tasks show whether they are unplanned, planned, current, or done', async (
 }, testInfo) => {
   await setup(page)
   await openBoard(page)
+  await expect(page.locator('.today-panel .session-now')).toBeVisible()
   await expect(task(page, 'Client onboarding')).toContainText('Now')
   await expect(task(page, 'Client onboarding')).toHaveAttribute(
     'data-state',
@@ -105,14 +107,14 @@ test('tasks show whether they are unplanned, planned, current, or done', async (
   )
   await expect(task(page, 'Book flights')).not.toHaveAttribute('data-state')
   await page.screenshot({ path: testInfo.outputPath('board.png') })
-  await page.getByRole('button', { name: 'Use dark mode' }).click()
+  await choose(page, 'Account', 'Use dark mode')
   await page.screenshot({ path: testInfo.outputPath('board-dark.png') })
-  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
+  await page.getByRole('button', { name: 'Week', exact: true }).click()
   await expect(page.locator('.session-now')).toContainText('Client onboarding')
-  await page.screenshot({ path: testInfo.outputPath('timetable-dark.png') })
-  await page.getByRole('button', { name: 'Use light mode' }).click()
+  await page.screenshot({ path: testInfo.outputPath('week-dark.png') })
+  await choose(page, 'Account', 'Use light mode')
   await page.mouse.move(600, 5)
-  await page.screenshot({ path: testInfo.outputPath('timetable.png') })
+  await page.screenshot({ path: testInfo.outputPath('week.png') })
 })
 
 test('primary and secondary colours apply by keyboard and persist', async ({
@@ -124,8 +126,8 @@ test('primary and secondary colours apply by keyboard and persist', async ({
   const planned = task(page, 'Portfolio copy')
   await expect(current).toHaveCSS('background-color', 'rgb(36, 56, 232)')
   await expect(planned).toHaveCSS('background-color', 'rgb(10, 10, 10)')
-  await page.getByRole('button', { name: 'Colour', exact: true }).click()
-  const panel = page.getByRole('dialog', { name: 'Colour' })
+  await page.getByRole('button', { name: 'Account', exact: true }).click()
+  const panel = page.getByRole('group', { name: 'Account' })
   await panel
     .getByRole('group', { name: 'Primary' })
     .getByRole('radio', { name: 'Blue' })
@@ -143,4 +145,45 @@ test('primary and secondary colours apply by keyboard and persist', async ({
   await page.reload()
   await openBoard(page)
   await expect(current).toHaveCSS('background-color', 'rgb(11, 107, 79)')
+})
+
+test('plans the day beside the board and adds tasks from one field', async ({
+  page,
+}, testInfo) => {
+  const control = await setup(page)
+  await openBoard(page)
+  const today = page.getByRole('region', { name: 'Today' })
+  await expect(today).toContainText('Wed 14 Oct')
+  await expect(today).toContainText('Portfolio copy')
+  await expect(today).not.toContainText('Prepare proposal')
+  const field = page.getByRole('textbox', { name: 'New task' })
+  await field.fill('Call the printer')
+  control.failNext = true
+  await field.press('Enter')
+  await expect(page.getByRole('alert')).toContainText('Simulated write failure')
+  await expect(field).toHaveValue('Call the printer')
+  await field.press('Enter')
+  await expect(
+    page.getByRole('region', { name: 'To do', exact: true }),
+  ).toContainText('Call the printer')
+  await expect(field).toHaveValue('')
+  await expect(field).toBeFocused()
+  await today.getByRole('button', { name: 'Schedule task' }).click()
+  await page
+    .getByRole('combobox', { name: 'Task', exact: true })
+    .selectOption({ label: 'Call the printer' })
+  await page.getByLabel('Start time', { exact: true }).fill('2026-10-14T16:00')
+  await page.getByLabel('End time', { exact: true }).fill('2026-10-14T16:30')
+  await page.getByRole('button', { name: 'Save session', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(today).toContainText('Call the printer')
+  await expect(task(page, 'Call the printer')).toContainText('Planned 16:00')
+  await page.screenshot({ path: testInfo.outputPath('plan.png') })
+  await today.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: testInfo.outputPath('today.png') })
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true)
 })

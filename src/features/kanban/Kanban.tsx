@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -18,8 +18,10 @@ import {
   horizontalListSortingStrategy,
   sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable'
-import type { ReactNode } from 'react'
-import { CalendarDays, Plus, Settings, Tags } from 'lucide-react'
+import { MoreHorizontal, Plus, Settings, Tags } from 'lucide-react'
+import { Menu } from '../../app/Menu'
+import type { Shell } from '../../app/shell'
+import { AddTask } from './AddTask'
 import { BoardFilters } from './BoardFilters'
 import { Rename } from '../../app/Rename'
 import type { Board, Card, Column, Command } from '../../domain/kanban'
@@ -33,6 +35,12 @@ import { Labels } from './Labels'
 import { emptyTaskFilters, filterTasks } from '../../domain/task-filters'
 import { Sharing } from '../boards/Sharing'
 import { BoardViewer } from './BoardViewer'
+
+const Today = lazy(() =>
+  import('../timetable/Timetable').then((module) => ({
+    default: module.Timetable,
+  })),
+)
 
 const collisionDetection: CollisionDetection = (args) => {
   const columnDrag = args.active.data.current?.kind === 'column'
@@ -57,17 +65,15 @@ export function Kanban({
   boardId,
   boardPreview,
   onBack,
-  onTimetable,
-  sidebarControl,
+  shell,
   readOnly = false,
   shared = false,
 }: {
   ownerId: string
   boardId: string
   boardPreview: Board | undefined
-  onTimetable: () => void
   onBack: () => void
-  sidebarControl: ReactNode
+  shell: Shell
   readOnly?: boolean
   shared?: boolean
 }) {
@@ -138,8 +144,12 @@ export function Kanban({
     return (
       <section className="live-board" aria-labelledby="live-board-heading">
         <header className="workspace-header board-header">
-          {sidebarControl}
+          {shell.home}
           <h1 id="live-board-heading">{boardPreview?.title}</h1>
+          {shell.switcher}
+          {shell.nav}
+          <span className="header-space" />
+          {shell.account}
         </header>
         <div
           className="board-canvas"
@@ -160,8 +170,7 @@ export function Kanban({
   const snapshot = query.data
   const { board, columns, cards } = snapshot
   const isOwner = board.owner_id === ownerId
-  if (readOnly)
-    return <BoardViewer snapshot={snapshot} sidebarControl={sidebarControl} />
+  if (readOnly) return <BoardViewer snapshot={snapshot} shell={shell} />
   const disabled =
     mutation.isPending ||
     Boolean(board.archived_at) ||
@@ -219,7 +228,7 @@ export function Kanban({
   return (
     <section className="live-board" aria-labelledby="live-board-heading">
       <header className="workspace-header board-header">
-        {sidebarControl}
+        {shell.home}
         <h1 id="live-board-heading" ref={heading} tabIndex={-1}>
           <Rename
             value={board.title}
@@ -240,340 +249,358 @@ export function Kanban({
           />
         </h1>
         {board.archived_at && <span className="quiet-badge">Archived</span>}
-        {!shared && (
-          <button
-            className="button-secondary board-tool"
-            aria-label="Board timetable"
-            title="Board timetable"
-            onClick={onTimetable}
-          >
-            <CalendarDays aria-hidden="true" />
-          </button>
-        )}
-        <BoardFilters
-          value={{ ...filters, labelId }}
-          labels={snapshot.labels}
-          visibleCount={visibleCards.length}
-          totalCount={cards.filter((card) => !card.archived_at).length}
-          onChange={setFilters}
-        />
-        <button
-          className="button-secondary board-tool"
-          aria-label="Manage labels"
-          title="Manage labels"
-          disabled={disabled}
-          onClick={() => {
-            returnFocus.current = document.activeElement as HTMLElement
-            mutation.reset()
-            setManageLabels(true)
-          }}
-        >
-          <Tags aria-hidden="true" />
-        </button>
-        {isOwner && <Sharing board={board} onSaved={() => query.refetch()} />}
-        {isOwner && (
-          <button
-            className="button-secondary board-tool"
-            aria-label="Board settings"
-            title="Board settings"
-            disabled={mutation.isPending}
-            onClick={() =>
-              openEditor({ kind: 'board', version: board.version })
-            }
-          >
-            <Settings aria-hidden="true" />
-          </button>
-        )}
+        {shell.switcher}
+        {shell.nav}
+        <span className="header-space" />
         {filtering && (
           <span className="muted board-filter-status" aria-live="polite">
             {visibleCards.length} of{' '}
             {cards.filter((card) => !card.archived_at).length} tasks
           </span>
         )}
-      </header>
-      <div className="board-canvas" data-background={board.background}>
-        {mutation.error && !editor && !manageLabels && (
-          <div role="alert" className="error">
-            {mutation.error.message}
-          </div>
-        )}
-        {query.isError && (
-          <p role="alert" className="error">
-            Could not refresh the board.{' '}
-            <button
-              className="text-button"
-              onClick={() => void query.refetch()}
-            >
-              Try again
-            </button>
-          </p>
-        )}
-        {mutation.isPending && (
-          <p role="status" className="save-status">
-            Saving changes…
-          </p>
-        )}
-        {manageLabels && (
-          <Labels
-            snapshot={snapshot}
-            pending={mutation.isPending}
-            error={mutation.error}
-            onSubmit={send}
-            onClose={closeEditor}
-            onReset={() => mutation.reset()}
-          />
-        )}
-        {filtering && !visibleCards.length && (
-          <p className="preview-note">
-            No tasks match your search and filters.
-          </p>
-        )}
-        {editor && (
-          <Editor
-            key={`${editor.kind}-${editor.version}`}
-            editor={editor}
-            snapshot={snapshot}
-            pending={mutation.isPending}
-            onSubmit={send}
-            onClose={closeEditor}
-            error={mutation.error}
-            onReview={
-              mutation.error instanceof ConflictError
-                ? () => {
-                    closeEditor()
-                    mutation.reset()
-                  }
-                : null
-            }
-            onPlacement={() => {
-              if (editor.kind === 'card' && editor.card)
-                setEditor({
-                  kind: 'move',
-                  version: editor.version,
-                  card: editor.card,
-                })
-            }}
-          />
-        )}
-        {board.archived_at && (
-          <p className="preview-note">
-            Restore this board through Board settings to make changes.
-          </p>
-        )}
-        <DndContext
-          sensors={sensors}
-          collisionDetection={collisionDetection}
-          onDragStart={({ active }) => {
-            clearTimeout(dropTimer.current)
-            setSorting(true)
-            setDragColumn(
-              columns.find((column) => active.id === 'column:' + column.id) ??
-                null,
-            )
-            const card = cards.find((card) => active.id === 'card:' + card.id)
-            setDragCard(card ?? null)
-          }}
-          onDragOver={({ over }) =>
-            setDropTarget(over ? String(over.id) : null)
+        <AddTask
+          column={columns[0]}
+          disabled={Boolean(board.archived_at)}
+          busy={mutation.isPending}
+          onAdd={(command) => send(command, board.version)}
+        />
+        <Menu
+          label="Board options"
+          icon={
+            <>
+              <MoreHorizontal aria-hidden="true" />
+              {filtering && <span className="menu-dot" aria-hidden="true" />}
+            </>
           }
-          onDragCancel={finishDrag}
-          onDragEnd={onDragEnd}
-          accessibility={{
-            announcements: {
-              onDragStart: ({ active }) =>
-                `Picked up ${active.data.current?.label}.`,
-              onDragOver: ({ active, over }) =>
-                over
-                  ? `${active.data.current?.label} moved over ${over.data.current?.label}.`
-                  : `${active.data.current?.label} is outside a drop target.`,
-              onDragEnd: ({ active, over }) =>
-                over
-                  ? `Dropped ${active.data.current?.label} at ${over.data.current?.label}.`
-                  : `Movement of ${active.data.current?.label} cancelled.`,
-              onDragCancel: ({ active }) =>
-                `Movement of ${active.data.current?.label} cancelled.`,
-            },
-            screenReaderInstructions: {
-              draggable:
-                'Focus a card and press Space to pick it up, arrow keys to move, Space to drop, or Escape to cancel. Press Enter to edit a card, then choose Placement for the movement form. Column names can be clicked to rename.',
-            },
-          }}
         >
-          <SortableContext
-            items={columns.map((column) => 'column:' + column.id)}
-            strategy={horizontalListSortingStrategy}
+          <BoardFilters
+            value={{ ...filters, labelId }}
+            labels={snapshot.labels}
+            visibleCount={visibleCards.length}
+            totalCount={cards.filter((card) => !card.archived_at).length}
+            onChange={setFilters}
+          />
+          <button
+            className="menu-item"
+            disabled={disabled}
+            onClick={() => {
+              returnFocus.current = document.activeElement as HTMLElement
+              mutation.reset()
+              setManageLabels(true)
+            }}
           >
-            <div
-              className={`kanban-grid live-grid ${sorting ? 'is-sorting' : ''}`}
-              role="group"
-              aria-label="Board columns"
-              tabIndex={0}
+            <Tags aria-hidden="true" />
+            Manage labels
+          </button>
+          {isOwner && <Sharing board={board} onSaved={() => query.refetch()} />}
+          {isOwner && (
+            <button
+              className="menu-item"
+              disabled={mutation.isPending}
+              onClick={() =>
+                openEditor({ kind: 'board', version: board.version })
+              }
             >
-              {columns.map((column) => (
-                <KanbanColumn
-                  key={column.id}
-                  column={column}
-                  labelsForCard={labelsForCard}
-                  timingForCard={timingForCard}
-                  dragging={Boolean(dragCard)}
-                  dropTarget={dropTarget}
-                  cards={visibleCards
-                    .filter((card) => card.column_id === column.id)
-                    .sort((a, b) => a.position - b.position)}
+              <Settings aria-hidden="true" />
+              Board settings
+            </button>
+          )}
+        </Menu>
+        {shell.account}
+      </header>
+      <div className="plan">
+        <div className="board-canvas" data-background={board.background}>
+          {mutation.error && !editor && !manageLabels && (
+            <div role="alert" className="error">
+              {mutation.error.message}
+            </div>
+          )}
+          {query.isError && (
+            <p role="alert" className="error">
+              Could not refresh the board.{' '}
+              <button
+                className="text-button"
+                onClick={() => void query.refetch()}
+              >
+                Try again
+              </button>
+            </p>
+          )}
+          {mutation.isPending && (
+            <p role="status" className="save-status">
+              Saving changes…
+            </p>
+          )}
+          {manageLabels && (
+            <Labels
+              snapshot={snapshot}
+              pending={mutation.isPending}
+              error={mutation.error}
+              onSubmit={send}
+              onClose={closeEditor}
+              onReset={() => mutation.reset()}
+            />
+          )}
+          {filtering && !visibleCards.length && (
+            <p className="preview-note">
+              No tasks match your search and filters.
+            </p>
+          )}
+          {editor && (
+            <Editor
+              key={`${editor.kind}-${editor.version}`}
+              editor={editor}
+              snapshot={snapshot}
+              pending={mutation.isPending}
+              onSubmit={send}
+              onClose={closeEditor}
+              error={mutation.error}
+              onReview={
+                mutation.error instanceof ConflictError
+                  ? () => {
+                      closeEditor()
+                      mutation.reset()
+                    }
+                  : null
+              }
+              onPlacement={() => {
+                if (editor.kind === 'card' && editor.card)
+                  setEditor({
+                    kind: 'move',
+                    version: editor.version,
+                    card: editor.card,
+                  })
+              }}
+            />
+          )}
+          {board.archived_at && (
+            <p className="preview-note">
+              Restore this board through Board settings to make changes.
+            </p>
+          )}
+          <DndContext
+            sensors={sensors}
+            collisionDetection={collisionDetection}
+            // The default overshoots the next column on narrow screens.
+            autoScroll={{ acceleration: 2 }}
+            onDragStart={({ active }) => {
+              clearTimeout(dropTimer.current)
+              setSorting(true)
+              setDragColumn(
+                columns.find((column) => active.id === 'column:' + column.id) ??
+                  null,
+              )
+              const card = cards.find((card) => active.id === 'card:' + card.id)
+              setDragCard(card ?? null)
+            }}
+            onDragOver={({ over }) =>
+              setDropTarget(over ? String(over.id) : null)
+            }
+            onDragCancel={finishDrag}
+            onDragEnd={onDragEnd}
+            accessibility={{
+              announcements: {
+                onDragStart: ({ active }) =>
+                  `Picked up ${active.data.current?.label}.`,
+                onDragOver: ({ active, over }) =>
+                  over
+                    ? `${active.data.current?.label} moved over ${over.data.current?.label}.`
+                    : `${active.data.current?.label} is outside a drop target.`,
+                onDragEnd: ({ active, over }) =>
+                  over
+                    ? `Dropped ${active.data.current?.label} at ${over.data.current?.label}.`
+                    : `Movement of ${active.data.current?.label} cancelled.`,
+                onDragCancel: ({ active }) =>
+                  `Movement of ${active.data.current?.label} cancelled.`,
+              },
+              screenReaderInstructions: {
+                draggable:
+                  'Focus a card and press Space to pick it up, arrow keys to move, Space to drop, or Escape to cancel. Press Enter to edit a card, then choose Placement for the movement form. Column names can be clicked to rename.',
+              },
+            }}
+          >
+            <SortableContext
+              items={columns.map((column) => 'column:' + column.id)}
+              strategy={horizontalListSortingStrategy}
+            >
+              <div
+                className={`kanban-grid live-grid ${sorting ? 'is-sorting' : ''}`}
+                role="group"
+                aria-label="Board columns"
+                tabIndex={0}
+              >
+                {columns.map((column) => (
+                  <KanbanColumn
+                    key={column.id}
+                    column={column}
+                    labelsForCard={labelsForCard}
+                    timingForCard={timingForCard}
+                    dragging={Boolean(dragCard)}
+                    dropTarget={dropTarget}
+                    cards={visibleCards
+                      .filter((card) => card.column_id === column.id)
+                      .sort((a, b) => a.position - b.position)}
+                    disabled={disabled}
+                    onEdit={() =>
+                      openEditor({
+                        kind: 'column',
+                        version: board.version,
+                        column,
+                      })
+                    }
+                    onAdd={() =>
+                      openEditor({
+                        kind: 'card',
+                        version: board.version,
+                        columnId: column.id,
+                        card: null,
+                      })
+                    }
+                    onEditCard={(card) =>
+                      openEditor({
+                        kind: 'card',
+                        version: board.version,
+                        columnId: column.id,
+                        card,
+                      })
+                    }
+                    onRename={(title) =>
+                      send(
+                        { kind: 'saveColumn', id: column.id, title },
+                        board.version,
+                      )
+                    }
+                  />
+                ))}
+                <button
+                  className="add-column-tile"
+                  title="Add column"
                   disabled={disabled}
-                  onEdit={() =>
+                  onClick={() =>
                     openEditor({
                       kind: 'column',
                       version: board.version,
-                      column,
+                      column: null,
                     })
                   }
-                  onAdd={() =>
-                    openEditor({
-                      kind: 'card',
-                      version: board.version,
-                      columnId: column.id,
-                      card: null,
-                    })
-                  }
-                  onEditCard={(card) =>
-                    openEditor({
-                      kind: 'card',
-                      version: board.version,
-                      columnId: column.id,
-                      card,
-                    })
-                  }
-                  onRename={(title) =>
-                    send(
-                      { kind: 'saveColumn', id: column.id, title },
-                      board.version,
-                    )
-                  }
-                />
-              ))}
-              <button
-                className="add-column-tile"
-                disabled={disabled}
-                onClick={() =>
-                  openEditor({
-                    kind: 'column',
-                    version: board.version,
-                    column: null,
-                  })
-                }
-              >
-                <Plus aria-hidden="true" />
-                Add column
-              </button>
-            </div>
-          </SortableContext>
-          <DragOverlay
-            dropAnimation={
-              reducedMotion
-                ? null
-                : {
-                    duration: 220,
-                    easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
-                    sideEffects: defaultDropAnimationSideEffects({
-                      styles: { active: { opacity: '0' } },
-                    }),
-                  }
-            }
-          >
-            {dragColumn ? (
-              <section
-                className="kanban-column column-drag-preview"
-                aria-hidden="true"
-              >
-                <header className="column-header">
-                  <h3>{dragColumn.title}</h3>
-                  <span className="count">
-                    {
-                      visibleCards.filter(
-                        (card) => card.column_id === dragColumn.id,
-                      ).length
+                >
+                  <Plus aria-hidden="true" />
+                  <span className="sr-only">Add column</span>
+                </button>
+              </div>
+            </SortableContext>
+            <DragOverlay
+              dropAnimation={
+                reducedMotion
+                  ? null
+                  : {
+                      duration: 220,
+                      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+                      sideEffects: defaultDropAnimationSideEffects({
+                        styles: { active: { opacity: '0' } },
+                      }),
                     }
-                  </span>
-                </header>
-                <div className="column-dropzone">
-                  <ul className="task-list">
-                    {visibleCards
-                      .filter((card) => card.column_id === dragColumn.id)
-                      .sort((a, b) => a.position - b.position)
-                      .map((card) => (
-                        <li
-                          className="task-card"
-                          data-state={cardState(card, timingForCard(card))}
-                          key={card.id}
-                        >
-                          <CardContent
-                            card={card}
-                            labels={labelsForCard(card)}
-                            timing={timingForCard(card)}
-                          />
-                        </li>
-                      ))}
-                  </ul>
-                </div>
-              </section>
-            ) : (
-              dragCard && (
-                <div
-                  className="task-card drag-preview"
-                  data-state={cardState(dragCard, timingForCard(dragCard))}
+              }
+            >
+              {dragColumn ? (
+                <section
+                  className="kanban-column column-drag-preview"
                   aria-hidden="true"
                 >
-                  <CardContent
-                    card={dragCard}
-                    labels={labelsForCard(dragCard)}
-                    timing={timingForCard(dragCard)}
-                  />
-                </div>
-              )
-            )}
-          </DragOverlay>
-        </DndContext>
-        {!columns.length && (
-          <p className="preview-note">
-            Add a column to start organising tasks.
-          </p>
-        )}
-        <section className="archived-tasks">
-          <button
-            className="text-button"
-            aria-expanded={showArchived}
-            onClick={() => setShowArchived(!showArchived)}
-          >
-            Archived tasks (
-            {matchingCards.filter((card) => card.archived_at).length})
-          </button>
-          {showArchived && (
-            <ul className="board-list">
-              {matchingCards
-                .filter((card) => card.archived_at)
-                .map((card) => (
-                  <li key={card.id}>
-                    <button
-                      className="text-button"
-                      aria-label={`Open archived task ${card.title}`}
-                      disabled={disabled}
-                      onClick={() =>
-                        openEditor({
-                          kind: 'card',
-                          version: board.version,
-                          columnId: card.column_id,
-                          card,
-                        })
+                  <header className="column-header">
+                    <h3>{dragColumn.title}</h3>
+                    <span className="count">
+                      {
+                        visibleCards.filter(
+                          (card) => card.column_id === dragColumn.id,
+                        ).length
                       }
-                    >
-                      {card.title}
-                    </button>
-                  </li>
-                ))}
-            </ul>
+                    </span>
+                  </header>
+                  <div className="column-dropzone">
+                    <ul className="task-list">
+                      {visibleCards
+                        .filter((card) => card.column_id === dragColumn.id)
+                        .sort((a, b) => a.position - b.position)
+                        .map((card) => (
+                          <li
+                            className="task-card"
+                            data-state={cardState(card, timingForCard(card))}
+                            key={card.id}
+                          >
+                            <CardContent
+                              card={card}
+                              labels={labelsForCard(card)}
+                              timing={timingForCard(card)}
+                            />
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                </section>
+              ) : (
+                dragCard && (
+                  <div
+                    className="task-card drag-preview"
+                    data-state={cardState(dragCard, timingForCard(dragCard))}
+                    aria-hidden="true"
+                  >
+                    <CardContent
+                      card={dragCard}
+                      labels={labelsForCard(dragCard)}
+                      timing={timingForCard(dragCard)}
+                    />
+                  </div>
+                )
+              )}
+            </DragOverlay>
+          </DndContext>
+          {!columns.length && (
+            <p className="preview-note">
+              Add a column to start organising tasks.
+            </p>
           )}
-        </section>
+          <section className="archived-tasks">
+            <button
+              className="text-button"
+              aria-expanded={showArchived}
+              onClick={() => setShowArchived(!showArchived)}
+            >
+              Archived tasks (
+              {matchingCards.filter((card) => card.archived_at).length})
+            </button>
+            {showArchived && (
+              <ul className="board-list">
+                {matchingCards
+                  .filter((card) => card.archived_at)
+                  .map((card) => (
+                    <li key={card.id}>
+                      <button
+                        className="text-button"
+                        aria-label={`Open archived task ${card.title}`}
+                        disabled={disabled}
+                        onClick={() =>
+                          openEditor({
+                            kind: 'card',
+                            version: board.version,
+                            columnId: card.column_id,
+                            card,
+                          })
+                        }
+                      >
+                        {card.title}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </section>
+        </div>
+        {!shared && (
+          <Suspense fallback={<div className="today-panel" />}>
+            <Today ownerId={ownerId} panel />
+          </Suspense>
+        )}
       </div>
     </section>
   )

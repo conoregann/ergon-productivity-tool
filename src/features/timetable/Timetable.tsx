@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { Shell } from '../../app/shell'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import FullCalendar from '@fullcalendar/react'
 import timeGridPlugin from '@fullcalendar/react/timegrid'
@@ -36,6 +36,9 @@ import { executeSchedulingCommand } from '../scheduling/api'
 import type { Card } from '../../domain/kanban'
 import { useBoard } from '../kanban/useBoard'
 import { Editor } from '../kanban/Editor'
+
+const isHalfHour = ({ start, end }: EventApi) =>
+  Boolean(start && end && +end - +start <= 30 * 60_000)
 
 function TaskEditor({
   ownerId,
@@ -96,12 +99,13 @@ function TaskEditor({
 
 export function Timetable({
   ownerId,
-  sidebarControl,
-  boardId = '',
+  shell,
+  panel = false,
 }: {
   ownerId: string
-  sidebarControl: ReactNode
-  boardId?: string
+  shell?: Shell
+  /** Shows only today, for use beside a board. */
+  panel?: boolean
 }) {
   const cache = useQueryClient()
   const queryKey = ['timetable', ownerId]
@@ -113,10 +117,9 @@ export function Timetable({
   })
   const [mobile, setMobile] = useState(window.innerWidth < 760)
   const [view, setView] = useState('week')
-  const [openedAt] = useState(() => new Date().toISOString())
   const [selectedDate, setDate] = useState<string | null>(null)
   const [filters, setFilters] = useState<Filters>({
-    boardId,
+    boardId: '',
     labelId: '',
     completion: 'all',
   })
@@ -157,11 +160,15 @@ export function Timetable({
   const data = query.data
   const preferences = data?.preferences ?? defaultPreferences
   const date =
-    selectedDate ?? localDateTime(openedAt, preferences.timezone).slice(0, 10)
-  const effectiveView = mobile ? 'agenda' : view
+    selectedDate ??
+    localDateTime(new Date(now).toISOString(), preferences.timezone).slice(
+      0,
+      10,
+    )
+  const effectiveView = mobile ? 'agenda' : panel ? 'day' : view
   const dates = visibleDates(date, {
     ...preferences,
-    calendar_view: effectiveView,
+    calendar_view: panel ? 'day' : effectiveView,
   })
   const cards = filterCalendarCards(
     data?.cards ?? [],
@@ -223,25 +230,262 @@ export function Timetable({
         session,
       })
   }
+  const scheduleButton = (
+    <button
+      className={panel ? 'icon-button' : 'timetable-schedule'}
+      aria-label="Schedule task"
+      title="Schedule task"
+      disabled={!activeCards.length || mutation.isPending}
+      onClick={() => openDraft()}
+    >
+      <Plus aria-hidden="true" />
+      {!panel && <span>Schedule task</span>}
+    </button>
+  )
+  const schedule = (
+    <>
+      {query.isPending && !panel && <p role="status">Loading week…</p>}
+      {query.isError && (
+        <p role="alert" className="error">
+          Unable to load sessions.{' '}
+          <button onClick={() => void query.refetch()}>Try again</button>
+        </p>
+      )}
+      {mutation.isError && !draft && (
+        <p role="alert" className="error">
+          {mutation.error.message}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className={panel ? 'sr-only' : 'timetable-notice'}>
+          {notice}
+        </p>
+      )}
+      {effectiveView === 'agenda' ? (
+        <CalendarAgenda
+          dates={dates}
+          timezone={preferences.timezone}
+          cards={cards}
+          boards={data?.boards ?? []}
+          sessions={sessions}
+          conflicts={conflicts}
+          isNow={isNow}
+          onSession={openSession}
+          onTask={setEditing}
+        />
+      ) : (
+        <div className="calendar-grid">
+          <FullCalendar
+            key={`${effectiveView}-${date}-${preferences.timezone}-${preferences.week_starts_on}`}
+            plugins={[themePlugin, timeGridPlugin, interactionPlugin]}
+            initialView={
+              effectiveView === 'day' ? 'timeGridDay' : 'timeGridWeek'
+            }
+            initialDate={date}
+            headerToolbar={false}
+            height="100%"
+            firstDay={preferences.week_starts_on}
+            timeZone={preferences.timezone}
+            allDaySlot={!panel || markers.some((card) => !card.due_time)}
+            dayHeaders={!panel}
+            allDayText="Deadlines"
+            dayHeaderFormat={{ weekday: 'short', day: 'numeric' }}
+            dayHeaderContent={(info) => (
+              <div
+                className={`calendar-day-heading${info.isToday ? ' is-today' : ''}`}
+              >
+                <span>{info.weekdayText}</span>
+                <strong>{info.dayNumberText}</strong>
+              </div>
+            )}
+            dayHeaderClass="calendar-day-cell"
+            slotHeaderInnerClass="calendar-time-label"
+            allDayHeaderInnerClass="calendar-all-day-label"
+            slotLaneClass="calendar-time-lane"
+            slotMinHeight={panel ? 32 : 26}
+            slotHeaderFormat={{
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+            }}
+            eventTimeFormat={{
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+            }}
+            eventInnerClass="calendar-event-inner"
+            eventContent={(info) => (
+              <div
+                className={`calendar-event-content${info.isShort || isHalfHour(info.event) ? ' is-short' : ''}`}
+              >
+                <span className="calendar-event-time">
+                  {info.event.extendedProps.deadline
+                    ? 'Deadline'
+                    : info.timeText}
+                  {info.event.extendedProps.deadline && info.timeText
+                    ? ` · ${info.timeText}`
+                    : ''}
+                </span>
+                <strong>{info.event.title}</strong>
+              </div>
+            )}
+            nowIndicator
+            nowIndicatorLineClass="calendar-now-line"
+            scrollTime="08:00:00"
+            slotDuration="00:30:00"
+            snapDuration="00:15:00"
+            editable={!mutation.isPending}
+            eventResizableFromStart
+            eventInteractive
+            eventMinHeight={30}
+            events={[
+              ...markers.map((card) => ({
+                id: `deadline-${card.id}`,
+                title: `${card.title}${card.completed_at ? ' · Completed' : ''}`,
+                start: card.due_time
+                  ? `${card.due_date}T${card.due_time}:00`
+                  : card.due_date!,
+                allDay: !card.due_time,
+                editable: false,
+                className: 'calendar-deadline',
+                extendedProps: { cardId: card.id, deadline: true },
+              })),
+              ...sessions.map((session) => {
+                const card = cards.find((card) => card.id === session.card_id)!
+                const archived = Boolean(
+                  card.archived_at ||
+                  data?.boards.find((board) => board.id === card.board_id)
+                    ?.archived_at,
+                )
+                return {
+                  id: session.id,
+                  title: `${card.title}${card.completed_at ? ' · Completed' : ''}${!card.completed_at && isNow(session) ? ' · Now' : ''}${archived ? ' · Archived' : ''}${conflicts.has(session.id) ? ' · Overlap' : ''}`,
+                  start: session.starts_at,
+                  end: session.ends_at,
+                  editable: !archived,
+                  className: [
+                    'calendar-session',
+                    card.completed_at
+                      ? 'session-completed'
+                      : isNow(session)
+                        ? 'session-now'
+                        : '',
+                    conflicts.has(session.id) ? 'session-overlap' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' '),
+                }
+              }),
+            ]}
+            eventDidMount={(info) => {
+              const session = sessions.find(
+                (session) => session.id === info.event.id,
+              )
+              const label = session
+                ? `Edit session ${info.event.title}, ${sessionTimeLabel(session.starts_at, preferences.timezone)} to ${sessionTimeLabel(session.ends_at, preferences.timezone)}`
+                : info.event.title
+              if (session) info.el.dataset.sessionId = session.id
+              info.el.setAttribute('aria-label', label)
+              info.el.setAttribute('title', label)
+            }}
+            eventAllow={(info) => !info.allDay}
+            eventDrop={(info) => changeEvent(info.event, info.revert)}
+            eventResize={(info) => changeEvent(info.event, info.revert)}
+            eventClick={(info) => {
+              if (info.event.extendedProps.deadline) {
+                const card = cards.find(
+                  (card) => card.id === info.event.extendedProps.cardId,
+                )
+                if (card) setEditing(card)
+              } else {
+                const session = sessions.find(
+                  (session) => session.id === info.event.id,
+                )
+                if (session) openSession(session)
+              }
+            }}
+            dateClick={(info) => {
+              if (!info.allDay) openDraft('', info.date)
+            }}
+          />
+        </div>
+      )}
+    </>
+  )
+  const dialogs = (
+    <>
+      {draft && (
+        <SessionEditor
+          draft={draft}
+          cards={cards}
+          boards={data?.boards ?? []}
+          timezone={preferences.timezone}
+          sessions={data?.sessions ?? []}
+          pending={mutation.isPending}
+          error={mutation.error}
+          onClose={() => setDraft(null)}
+          onSubmit={(change) => mutation.mutateAsync(change)}
+          onEditTask={(card) => {
+            setDraft(null)
+            setEditing(card)
+          }}
+        />
+      )}
+      {preferencesOpen && (
+        <CalendarPreferences
+          preferences={preferences}
+          pending={preferenceMutation.isPending}
+          onClose={() => setPreferencesOpen(false)}
+          onSubmit={(preferences) =>
+            preferenceMutation.mutateAsync({ kind: 'preferences', preferences })
+          }
+        />
+      )}
+      {editing && (
+        <TaskEditor
+          ownerId={ownerId}
+          card={editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </>
+  )
+  if (panel)
+    return (
+      <section
+        className="timetable-calendar today-panel"
+        aria-labelledby="today-heading"
+      >
+        <header className="today-header">
+          <h2 id="today-heading">Today</h2>
+          <time dateTime={date}>
+            {new Intl.DateTimeFormat('en-GB', {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+              timeZone: 'UTC',
+            }).format(new Date(`${date}T12:00:00Z`))}
+          </time>
+          {scheduleButton}
+        </header>
+        {schedule}
+        {dialogs}
+      </section>
+    )
   return (
     <>
       <header className="workspace-header">
-        <>{sidebarControl}</>
-        <h1>Timetable</h1>
+        {shell?.home}
+        <h1 className="sr-only">Week</h1>
+        {shell?.nav}
         {filters.boardId && (
           <span className="muted timetable-board-name">
             {data?.boards.find((board) => board.id === filters.boardId)?.title}
           </span>
         )}
-        <button
-          className="timetable-schedule"
-          aria-label="Schedule task"
-          title="Schedule task"
-          disabled={!activeCards.length || mutation.isPending}
-          onClick={() => openDraft()}
-        >
-          <Plus aria-hidden="true" /> <span>Schedule task</span>
-        </button>
+        <span className="header-space" />
+        {scheduleButton}
+        {shell?.account}
       </header>
       <div className="timetable-layout">
         <section className="timetable-calendar" aria-label="Scheduled work">
@@ -315,209 +559,10 @@ export function Timetable({
               </button>
             </div>
           </div>
-          {query.isPending && <p role="status">Loading timetable…</p>}
-          {query.isError && (
-            <p role="alert" className="error">
-              Unable to load timetable.{' '}
-              <button onClick={() => void query.refetch()}>Try again</button>
-            </p>
-          )}
-          {mutation.isError && !draft && (
-            <p role="alert" className="error">
-              {mutation.error.message}
-            </p>
-          )}
-          {notice && (
-            <p role="status" className="timetable-notice">
-              {notice}
-            </p>
-          )}
-          {effectiveView === 'agenda' ? (
-            <CalendarAgenda
-              dates={dates}
-              timezone={preferences.timezone}
-              cards={cards}
-              boards={data?.boards ?? []}
-              sessions={sessions}
-              conflicts={conflicts}
-              isNow={isNow}
-              onSession={openSession}
-              onTask={setEditing}
-            />
-          ) : (
-            <div className="calendar-grid">
-              <FullCalendar
-                key={`${effectiveView}-${date}-${preferences.timezone}-${preferences.week_starts_on}`}
-                plugins={[themePlugin, timeGridPlugin, interactionPlugin]}
-                initialView={
-                  effectiveView === 'day' ? 'timeGridDay' : 'timeGridWeek'
-                }
-                initialDate={date}
-                headerToolbar={false}
-                height="100%"
-                firstDay={preferences.week_starts_on}
-                timeZone={preferences.timezone}
-                allDaySlot
-                allDayText="Deadlines"
-                dayHeaderFormat={{ weekday: 'short', day: 'numeric' }}
-                dayHeaderContent={(info) => (
-                  <div
-                    className={`calendar-day-heading${info.isToday ? ' is-today' : ''}`}
-                  >
-                    <span>{info.weekdayText}</span>
-                    <strong>{info.dayNumberText}</strong>
-                  </div>
-                )}
-                dayHeaderClass="calendar-day-cell"
-                slotHeaderInnerClass="calendar-time-label"
-                allDayHeaderInnerClass="calendar-all-day-label"
-                slotLaneClass="calendar-time-lane"
-                slotMinHeight={26}
-                slotHeaderFormat={{
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  hour12: false,
-                }}
-                eventTimeFormat={{
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  hour12: false,
-                }}
-                eventInnerClass="calendar-event-inner"
-                eventContent={(info) => (
-                  <div
-                    className={`calendar-event-content${info.isShort ? ' is-short' : ''}`}
-                  >
-                    <span className="calendar-event-time">
-                      {info.event.extendedProps.deadline
-                        ? 'Deadline'
-                        : info.timeText}
-                      {info.event.extendedProps.deadline && info.timeText
-                        ? ` · ${info.timeText}`
-                        : ''}
-                    </span>
-                    <strong>{info.event.title}</strong>
-                  </div>
-                )}
-                nowIndicator
-                nowIndicatorLineClass="calendar-now-line"
-                scrollTime="08:00:00"
-                slotDuration="00:30:00"
-                snapDuration="00:15:00"
-                editable={!mutation.isPending}
-                eventResizableFromStart
-                eventInteractive
-                eventMinHeight={30}
-                events={[
-                  ...markers.map((card) => ({
-                    id: `deadline-${card.id}`,
-                    title: `${card.title}${card.completed_at ? ' · Completed' : ''}`,
-                    start: card.due_time
-                      ? `${card.due_date}T${card.due_time}:00`
-                      : card.due_date!,
-                    allDay: !card.due_time,
-                    editable: false,
-                    className: 'calendar-deadline',
-                    extendedProps: { cardId: card.id, deadline: true },
-                  })),
-                  ...sessions.map((session) => {
-                    const card = cards.find(
-                      (card) => card.id === session.card_id,
-                    )!
-                    const archived = Boolean(
-                      card.archived_at ||
-                      data?.boards.find((board) => board.id === card.board_id)
-                        ?.archived_at,
-                    )
-                    return {
-                      id: session.id,
-                      title: `${card.title}${card.completed_at ? ' · Completed' : ''}${!card.completed_at && isNow(session) ? ' · Now' : ''}${archived ? ' · Archived' : ''}${conflicts.has(session.id) ? ' · Overlap' : ''}`,
-                      start: session.starts_at,
-                      end: session.ends_at,
-                      editable: !archived,
-                      className: [
-                        'calendar-session',
-                        card.completed_at
-                          ? 'session-completed'
-                          : isNow(session)
-                            ? 'session-now'
-                            : '',
-                        conflicts.has(session.id) ? 'session-overlap' : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' '),
-                    }
-                  }),
-                ]}
-                eventDidMount={(info) => {
-                  const session = sessions.find(
-                    (session) => session.id === info.event.id,
-                  )
-                  const label = session
-                    ? `Edit session ${info.event.title}, ${sessionTimeLabel(session.starts_at, preferences.timezone)} to ${sessionTimeLabel(session.ends_at, preferences.timezone)}`
-                    : info.event.title
-                  if (session) info.el.dataset.sessionId = session.id
-                  info.el.setAttribute('aria-label', label)
-                  info.el.setAttribute('title', label)
-                }}
-                eventAllow={(info) => !info.allDay}
-                eventDrop={(info) => changeEvent(info.event, info.revert)}
-                eventResize={(info) => changeEvent(info.event, info.revert)}
-                eventClick={(info) => {
-                  if (info.event.extendedProps.deadline) {
-                    const card = cards.find(
-                      (card) => card.id === info.event.extendedProps.cardId,
-                    )
-                    if (card) setEditing(card)
-                  } else {
-                    const session = sessions.find(
-                      (session) => session.id === info.event.id,
-                    )
-                    if (session) openSession(session)
-                  }
-                }}
-                dateClick={(info) => {
-                  if (!info.allDay) openDraft('', info.date)
-                }}
-              />
-            </div>
-          )}
+          {schedule}
         </section>
       </div>
-      {draft && (
-        <SessionEditor
-          draft={draft}
-          cards={cards}
-          boards={data?.boards ?? []}
-          timezone={preferences.timezone}
-          sessions={data?.sessions ?? []}
-          pending={mutation.isPending}
-          error={mutation.error}
-          onClose={() => setDraft(null)}
-          onSubmit={(change) => mutation.mutateAsync(change)}
-          onEditTask={(card) => {
-            setDraft(null)
-            setEditing(card)
-          }}
-        />
-      )}
-      {preferencesOpen && (
-        <CalendarPreferences
-          preferences={preferences}
-          pending={preferenceMutation.isPending}
-          onClose={() => setPreferencesOpen(false)}
-          onSubmit={(preferences) =>
-            preferenceMutation.mutateAsync({ kind: 'preferences', preferences })
-          }
-        />
-      )}
-      {editing && (
-        <TaskEditor
-          ownerId={ownerId}
-          card={editing}
-          onClose={() => setEditing(null)}
-        />
-      )}
+      {dialogs}
     </>
   )
 }

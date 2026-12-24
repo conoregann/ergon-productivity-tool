@@ -67,9 +67,7 @@ export function Sharing({
   return (
     <>
       <button
-        className="button-secondary board-tool"
-        aria-label="Share board"
-        title="Share board"
+        className="menu-item"
         onClick={() => {
           setError(null)
           setCopied(false)
@@ -77,6 +75,7 @@ export function Sharing({
         }}
       >
         <Share2 aria-hidden="true" />
+        Share board
       </button>
       {open && (
         <Dialog

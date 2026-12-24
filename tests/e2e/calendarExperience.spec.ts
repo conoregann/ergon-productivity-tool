@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { installBackend } from './backend.js'
+import { choose } from './menus.js'
 
 async function setup(page: Page) {
   await page.clock.setFixedTime(new Date('2026-10-09T08:00:00Z'))
@@ -83,7 +84,7 @@ async function setup(page: Page) {
     })
   }
   await page.goto('/')
-  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
+  await page.getByRole('button', { name: 'Week', exact: true }).click()
   return control
 }
 
@@ -113,7 +114,7 @@ test('opens the timetable on today in the saved timezone across a UTC date bound
       }),
   )
   await page.goto('/')
-  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
+  await page.getByRole('button', { name: 'Week', exact: true }).click()
   await expect(page.locator('.timetable-timezone')).toContainText('Asia/Tokyo')
   const heading = page.locator('.timetable-period h2')
   const expected =
@@ -255,16 +256,15 @@ test('mobile scheduling form moves and resizes sessions without drag gestures', 
   await expect(page.locator('[data-task-id]')).toHaveCount(0)
 })
 
-test('board and sidebar timetables show dated tasks and keep deadline times separate from sessions', async ({
+test('the week shows dated tasks from every board or one and keeps deadline times separate from sessions', async ({
   page,
 }, testInfo) => {
   const control = await setup(page)
   await expect(
-    page.getByRole('heading', { name: 'Timetable', exact: true }),
+    page.getByRole('heading', { name: 'Week', exact: true }),
   ).toBeVisible()
-  if (await page.getByRole('button', { name: 'Expand sidebar' }).isVisible())
-    await page.getByRole('button', { name: 'Expand sidebar' }).click()
-  await page.getByRole('button', { name: 'Home', exact: true }).click()
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
+  await choose(page, 'Switch board', 'Home')
   await page
     .getByRole('button', { name: 'Open task Research', exact: true })
     .click()
@@ -272,17 +272,15 @@ test('board and sidebar timetables show dated tasks and keep deadline times sepa
   await page.getByLabel('Due time', { exact: true }).fill('11:15')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page
-    .getByRole('button', { name: 'Board timetable', exact: true })
-    .click()
+  await page.getByRole('button', { name: 'Week', exact: true }).click()
   await expect(page.locator('.unscheduled-panel')).toHaveCount(0)
   await expect(
-    page.getByRole('heading', { name: 'Timetable', exact: true }),
+    page.getByRole('heading', { name: 'Week', exact: true }),
   ).toBeVisible()
   await page.getByRole('button', { name: /^Filters/ }).click()
-  await expect(
-    page.getByRole('combobox', { name: 'Board', exact: true }),
-  ).toHaveValue('home')
+  await page
+    .getByRole('combobox', { name: 'Board', exact: true })
+    .selectOption('home')
   await page.getByRole('button', { name: /^Filters/ }).click()
   if (testInfo.project.name === 'chromium') {
     const deadline = page
@@ -308,11 +306,10 @@ test('board and sidebar timetables show dated tasks and keep deadline times sepa
   await page.getByLabel('Due time', { exact: true }).fill('')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
   await page.getByRole('button', { name: /^Filters/ }).click()
-  await expect(
-    page.getByRole('combobox', { name: 'Board', exact: true }),
-  ).toHaveValue('')
+  await page
+    .getByRole('combobox', { name: 'Board', exact: true })
+    .selectOption('')
   await page.getByRole('button', { name: /^Filters/ }).click()
   if (testInfo.project.name === 'chromium') {
     await expect(page.locator('.calendar-deadline')).toHaveCount(2)
@@ -332,11 +329,6 @@ test('board and sidebar timetables show dated tasks and keep deadline times sepa
     'home-column',
   )
   expect(control.seed.boards.get('home')!.cards[0]!.completed_at).toBeNull()
-  if (testInfo.project.name === 'mobile') {
-    await page
-      .getByRole('button', { name: 'Collapse sidebar', exact: true })
-      .click()
-  }
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

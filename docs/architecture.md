@@ -8,7 +8,7 @@ Ergon is a single React application backed by Supabase Auth and PostgreSQL. Verc
 - `src/features/auth`: session lifecycle, GitHub OAuth, login and logout UI.
 - `src/features/boards`: board listing and creation.
 - `src/features/kanban`: board editing, movement, and mutation recovery.
-- `src/features/scheduling` and `src/features/timetable`: calendar preferences, scheduled sessions, time grids, and mobile agenda.
+- `src/features/scheduling` and `src/features/timetable`: calendar preferences, scheduled sessions, time grids, and mobile agenda. `Timetable` also renders today beside a board with its `panel` option.
 - `src/features/portability`: JSON export/import.
 - `src/domain`: pure kanban transformations, filtering, scheduling/timezone rules, and portability validation.
 - `src/lib`: Supabase client and generated database types.

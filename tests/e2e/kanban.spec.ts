@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { installBackend } from './backend.js'
+import { choose } from './menus.js'
 
 async function createWorkspace(page: Page) {
   await page.goto('/')
@@ -34,14 +35,10 @@ async function openPlacement(page: Page) {
   await expect(page.getByRole('dialog', { name: 'Move task' })).toBeVisible()
 }
 async function overview(page: Page) {
-  if (await page.getByRole('button', { name: 'Expand sidebar' }).isVisible())
-    await page.getByRole('button', { name: 'Expand sidebar' }).click()
-  await page.getByRole('button', { name: 'Boards', exact: true }).click()
+  await page.getByRole('button', { name: 'All boards', exact: true }).click()
 }
 async function boardSettings(page: Page) {
-  await page
-    .getByRole('button', { name: 'Board settings', exact: true })
-    .click()
+  await choose(page, 'Board options', 'Board settings')
 }
 
 test('completes tasks with the keyboard, preserves drafts on cancel, and honours reduced motion', async ({
@@ -76,7 +73,7 @@ test('completes tasks with the keyboard, preserves drafts on cancel, and honours
     .getByRole('button', { name: 'Open board Personal projects' })
     .click()
   await expect(task.getByText('Completed', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Use dark mode' }).click()
+  await choose(page, 'Account', 'Use dark mode')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await task.click()
   await expect(completed).toBeChecked()
@@ -128,9 +125,9 @@ test('opens a board without a loading screen while its snapshot is pending', asy
   await expect(
     page.getByRole('button', { name: 'Back to boards' }),
   ).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /sidebar/ })).toBeVisible()
-  await page.getByRole('button', { name: /sidebar/ }).focus()
-  await expect(page.getByRole('button', { name: /sidebar/ })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Switch board' })).toBeVisible()
+  await page.getByRole('button', { name: 'Switch board' }).focus()
+  await expect(page.getByRole('button', { name: 'Switch board' })).toBeFocused()
   await page.screenshot({
     path: testInfo.outputPath('board-pending.png'),
     fullPage: true,
@@ -229,9 +226,7 @@ test('edits in a centred dialog, persists placement and priorities, and restores
   await expect(
     page.getByRole('button', { name: 'Add column', exact: true }),
   ).toBeDisabled()
-  await page
-    .getByRole('button', { name: 'Archived boards', exact: true })
-    .click()
+  await choose(page, 'Switch board', 'Archived boards')
   await page
     .getByRole('button', { name: 'Open board Personal projects' })
     .click()
@@ -323,7 +318,7 @@ test('sorts cards with the keyboard without opening the editor', async ({
   await expect(page.getByRole('dialog')).toHaveCount(0)
   for (const item of await page.getByRole('listitem').all())
     await expect(item).toHaveCSS('transform', 'none')
-  await page.getByRole('button', { name: /sidebar/ }).focus()
+  await page.getByRole('button', { name: 'Switch board' }).focus()
   await page.screenshot({
     path: testInfo.outputPath('kanban.png'),
     fullPage: true,
@@ -364,7 +359,7 @@ test('renames boards and columns inline, places add-column after the lists, and 
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true)
-  await page.getByRole('button', { name: 'Use dark mode' }).click()
+  await choose(page, 'Account', 'Use dark mode')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page
     .getByRole('button', { name: 'Open task Prepare proposal' })
@@ -379,7 +374,7 @@ test('renames boards and columns inline, places add-column after the lists, and 
   await expect(
     page.getByRole('region', { name: 'Backlog', exact: true }),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Use light mode' }).click()
+  await choose(page, 'Account', 'Use light mode')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await overview(page)
   await expect(
@@ -394,21 +389,12 @@ test('renames boards and columns inline, places add-column after the lists, and 
   })
 })
 
-test('toggles sidebar board navigation and drags the card surface on desktop', async ({
+test('drags the card surface on desktop and reopens the board from the top bar', async ({
   page,
 }, testInfo) => {
   await installBackend(page)
   await createWorkspace(page)
-  const toggle = page.getByRole('button', { name: /sidebar/ })
-  const expanded = await toggle.getAttribute('aria-expanded')
-  await toggle.click()
-  await expect(toggle).toHaveAttribute(
-    'aria-expanded',
-    expanded === 'true' ? 'false' : 'true',
-  )
-  await toggle.click()
   if (testInfo.project.name !== 'mobile') {
-    await expect(page.locator('.sidebar')).toHaveCSS('width', '218px')
     const card = page.getByRole('button', {
       name: 'Open task Prepare proposal',
     })
@@ -444,9 +430,7 @@ test('toggles sidebar board navigation and drags the card surface on desktop', a
     await expect(page.getByRole('dialog')).toHaveCount(0)
   }
   await overview(page)
-  await page
-    .getByRole('button', { name: 'Personal projects', exact: true })
-    .click()
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
   await expect(
     page.getByRole('button', { name: 'Open task Prepare proposal' }),
   ).toBeVisible()
@@ -487,7 +471,10 @@ test('reorders columns with the keyboard and honours reduced motion', async ({
 
 test('scrolls horizontally over every column and keeps vertical scrolling local', async ({
   page,
-}) => {
+}, testInfo) => {
+  // Three columns fit beside today on a full desktop, so narrow the window.
+  if (testInfo.project.name === 'chromium')
+    await page.setViewportSize({ width: 900, height: 720 })
   await installBackend(page)
   await createWorkspace(page)
   const grid = page.getByRole('group', { name: 'Board columns' })
@@ -597,14 +584,6 @@ test('previews and persists board backgrounds with rollback on failed writes', a
     'data-background',
     'lavender',
   )
-  await page.getByRole('button', { name: 'Hide board list' }).click()
-  await expect(
-    page.getByRole('button', { name: 'Personal projects', exact: true }),
-  ).toHaveCount(0)
-  await page.getByRole('button', { name: 'Show board list' }).click()
-  await expect(
-    page.getByRole('button', { name: 'Personal projects', exact: true }),
-  ).toBeVisible()
 })
 
 test('chooses deadlines with a keyboard calendar, preserves date-only values, and clears dates', async ({
@@ -802,17 +781,11 @@ test('manages labels and combines search, label, priority and completion filters
 }, testInfo) => {
   const backend = await installBackend(page)
   await createWorkspace(page)
-  const header = page.locator('.board-header')
-  for (const name of ['Filters', 'Manage labels', 'Board settings']) {
-    const control = header.getByRole('button', { name, exact: true })
-    await expect(control).toBeVisible()
-    await expect(control).toHaveText('')
-    const bounds = await control.boundingBox()
-    expect(bounds?.width).toBe(40)
-    expect(bounds?.height).toBe(40)
-  }
+  await page.getByRole('button', { name: 'Board options' }).click()
+  for (const name of ['Filters', 'Manage labels', 'Board settings'])
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
   await page.screenshot({
-    path: testInfo.outputPath('board-toolbar.png'),
+    path: testInfo.outputPath('board-menu.png'),
     fullPage: true,
   })
   await page.getByRole('button', { name: 'Manage labels', exact: true }).click()
@@ -841,9 +814,8 @@ test('manages labels and combines search, label, priority and completion filters
     fullPage: true,
   })
   await page.getByRole('button', { name: 'Close', exact: true }).click()
-  await expect(
-    page.getByRole('button', { name: 'Manage labels', exact: true }),
-  ).toBeFocused()
+  const options = page.getByRole('button', { name: 'Board options' })
+  await expect(options).toBeFocused()
   await page.getByRole('button', { name: 'Open task Prepare proposal' }).click()
   const labelCheckbox = page.getByRole('checkbox', {
     name: 'Client',
@@ -880,8 +852,8 @@ test('manages labels and combines search, label, priority and completion filters
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const filters = page.getByRole('button', { name: /^Filters/ })
+  await options.press('Enter')
   await expect(filters).toHaveAttribute('aria-expanded', 'false')
-  await filters.focus()
   await filters.press('Enter')
   await expect(page.getByLabel('Search tasks', { exact: true })).toBeFocused()
   await page.getByLabel('Search tasks', { exact: true }).fill(' DELIVERABLES ')
@@ -905,13 +877,13 @@ test('manages labels and combines search, label, priority and completion filters
   await expect(page.getByLabel('Search tasks', { exact: true })).toHaveValue(
     ' DELIVERABLES ',
   )
-  await expect(filters).toContainText('4')
   await page
     .getByRole('radio', { name: 'Completed', exact: true })
     .press('Escape')
-  await expect(filters).toBeFocused()
-  await expect(filters).toHaveAttribute('aria-expanded', 'false')
+  await expect(options).toBeFocused()
   await expect(task).toBeVisible()
+  await options.press('Enter')
+  await expect(filters).toContainText('4')
   await filters.press('Enter')
   await expect(
     page.getByRole('button', { name: 'Open task Other task' }),
@@ -940,7 +912,7 @@ test('manages labels and combines search, label, priority and completion filters
   await expect(
     task.getByRole('img', { name: 'Label: Client', exact: true }),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Manage labels', exact: true }).click()
+  await choose(page, 'Board options', 'Manage labels')
   await page
     .getByRole('button', { name: 'Edit label Client', exact: true })
     .click()
@@ -974,9 +946,9 @@ test('manages labels and combines search, label, priority and completion filters
   await task.click()
   await page.getByRole('checkbox', { name: 'Customer', exact: true }).check()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await page.getByRole('button', { name: /^Filters/ }).click()
+  await choose(page, 'Board options', /^Filters/)
   await page.getByRole('radio', { name: 'Customer', exact: true }).check()
-  await page.getByRole('button', { name: 'Manage labels', exact: true }).click()
+  await choose(page, 'Board options', 'Manage labels')
   await page
     .getByRole('button', { name: 'Edit label Customer', exact: true })
     .click()
@@ -986,7 +958,7 @@ test('manages labels and combines search, label, priority and completion filters
   await expect(
     task.getByRole('img', { name: 'Label: Customer', exact: true }),
   ).toHaveCount(0)
-  await page.getByRole('button', { name: /^Filters/ }).click()
+  await choose(page, 'Board options', /^Filters/)
   await expect(
     page.getByRole('radio', { name: 'All labels', exact: true }),
   ).toBeChecked()
@@ -1111,7 +1083,7 @@ test('persists added board colours across reloads, gallery previews, and dark mo
     'teal',
   )
   await overview(page)
-  await page.getByRole('button', { name: 'Use dark mode' }).click()
+  await choose(page, 'Account', 'Use dark mode')
   await expect(page.locator('.board-miniature')).toHaveCSS(
     'background-color',
     'rgb(29, 43, 44)',

@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { installBackend } from './backend.js'
+import { choose } from './menus.js'
 
-test('opens boards from the gallery and sidebar when the database returns a pre-label snapshot', async ({
+test('opens boards from the gallery and top bar when the database returns a pre-label snapshot', async ({
   page,
 }, testInfo) => {
   const errors: string[] = []
@@ -29,12 +30,10 @@ test('opens boards from the gallery and sidebar when the database returns a pre-
   await expect(page.getByRole('dialog', { name: 'Edit task' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(task).toBeFocused()
-  if (await page.getByRole('button', { name: 'Expand sidebar' }).isVisible())
-    await page.getByRole('button', { name: 'Expand sidebar' }).click()
-  await page.getByRole('button', { name: 'Boards', exact: true }).click()
-  await page
-    .getByRole('button', { name: 'Recovery board', exact: true })
-    .click()
+  await page.getByRole('button', { name: 'All boards', exact: true }).click()
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
+  await expect(task).toBeVisible()
+  await choose(page, 'Switch board', 'Recovery board')
   await expect(task).toBeVisible()
   expect(errors).toEqual([])
   await page.screenshot({

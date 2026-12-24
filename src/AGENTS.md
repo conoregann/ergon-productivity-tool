@@ -18,8 +18,8 @@ Build a minimal, clear, clean workspace for managing tasks and time. Use near-bl
 The supplied kanban references establish visual direction, not functionality or copy to reproduce.
 
 - Reference 1: retain clear column headings, quiet counts, readable task titles, secondary metadata, and compact importance indicators. Improve alignment and reduce redundant enclosing borders and unused space.
-- Reference 2: retain the restrained sidebar, subtle surface differences, fine structural dividers, compact controls, and emphasis on the workspace. Use available screen space efficiently.
-- The colourful image previews, gradients, and extra navigation destinations in the references are not requirements. GitHub profile avatars and names belong in the sidebar. Add content and controls only when supported by the product scope.
+- Reference 2: retain the restrained navigation, subtle surface differences, fine structural dividers, compact controls, and emphasis on the workspace. Use available screen space efficiently.
+- The colourful image previews, gradients, and extra navigation destinations in the references are not requirements. The top bar holds the board switcher, Plan and Week, one field to add tasks, a board menu and an account menu with the GitHub profile. Put new settings in those menus rather than adding toolbar icons. Add content and controls only when supported by the product scope.
 - Aim for a more coherent hierarchy and spacing system than the references, not more decoration.
 
 ## Elements of design
@@ -38,7 +38,7 @@ The supplied kanban references establish visual direction, not functionality or 
 
 | Principle  | Application                                                                                                                                |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Balance    | Give navigation, controls, and task content appropriate visual weight. Avoid oversized headers or sidebars that crowd the board.           |
+| Balance    | Give navigation, controls, and task content appropriate visual weight. Avoid oversized headers or panels that crowd the board.             |
 | Contrast   | Establish hierarchy through tone, weight, spacing, and borders. Maintain accessible contrast for text, controls, and focus indicators.     |
 | Emphasis   | Make task titles, the current view, and the primary action easiest to identify. Keep secondary actions and metadata quieter.               |
 | Movement   | Guide reading from navigation to view heading to columns or time slots to individual tasks. Use animation only to explain a state change.  |

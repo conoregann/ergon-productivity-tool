@@ -5,7 +5,7 @@ The boards, calendar, sharing and JSON import and export are built. This page li
 ## 1. Finish the scope
 
 - [ ] **PWA installation.** Add a manifest, icons and a service worker that caches the application shell only. Never cache signed-in responses.
-- [ ] **Drag unscheduled tasks onto the calendar.** Add a task panel beside the timetable. Keep the form as the keyboard alternative.
+- [ ] **Drag unscheduled tasks onto the calendar.** The board now sits beside today, so tasks can be dragged across. Keep the form as the keyboard alternative.
 
 Either can be dropped instead, by changing the scope.
 

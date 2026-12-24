@@ -1,6 +1,6 @@
 # JSON export and import
 
-Use **Export / import** in the authenticated sidebar to download `ergon-export.json` or select a JSON file. Imports validate locally and show counts before **Import copies** writes anything. Import adds new boards; it never replaces or merges existing boards. Importing the same file again adds another copy.
+Use **Export / import** in the account menu to download `ergon-export.json` or select a JSON file. Imports validate locally and show counts before **Import copies** writes anything. Import adds new boards; it never replaces or merges existing boards. Importing the same file again adds another copy.
 
 The version 1 envelope has `format: "ergon"`, `version: 1`, and six required arrays: `boards`, `columns`, `cards`, `labels`, `card_labels`, and `scheduled_sessions`. Empty collections are valid. Each row contains its database business fields, including IDs and foreign keys, but omits `owner_id`, `created_at`, `updated_at`, and the row revision `version`. Account identity, authentication credentials, and user preferences are not exported.
 

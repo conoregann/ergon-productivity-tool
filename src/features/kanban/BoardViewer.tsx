@@ -1,19 +1,19 @@
-import type { ReactNode } from 'react'
+import type { Shell } from '../../app/shell'
 import type { BoardSnapshot } from '../../domain/kanban'
 import { CardContent } from './KanbanColumn'
 import { cardState } from './useTaskTimings'
 
 export function BoardViewer({
   snapshot,
-  sidebarControl,
+  shell,
 }: {
   snapshot: BoardSnapshot
-  sidebarControl: ReactNode
+  shell: Shell
 }) {
   return (
     <section className="live-board" aria-labelledby="live-board-heading">
       <header className="workspace-header board-header">
-        {sidebarControl}
+        {shell.home}
         <h1 id="live-board-heading">{snapshot.board.title}</h1>
         <span className="quiet-badge">View only</span>
       </header>
