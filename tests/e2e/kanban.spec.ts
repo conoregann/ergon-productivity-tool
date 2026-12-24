@@ -475,8 +475,22 @@ test('scrolls horizontally over every column and keeps vertical scrolling local'
   // Three columns fit beside today on a full desktop, so narrow the window.
   if (testInfo.project.name === 'chromium')
     await page.setViewportSize({ width: 900, height: 720 })
-  await installBackend(page)
+  const backend = await installBackend(page)
   await createWorkspace(page)
+  const [board] = backend.seed.boards.values()
+  const [card] = board!.cards
+  for (let position = 1; position < 15; position++)
+    board!.cards.push({
+      ...card!,
+      id: crypto.randomUUID(),
+      title: `Task ${position}`,
+      position,
+    })
+  await page.reload()
+  await page
+    .getByRole('button', { name: 'Open board Personal projects' })
+    .click()
+  await expect(page.getByText('Task 14', { exact: true })).toBeAttached()
   const grid = page.getByRole('group', { name: 'Board columns' })
   const columns = page.locator('.column-dropzone')
   for (let index = 0; index < 3; index++) {
@@ -504,20 +518,12 @@ test('scrolls horizontally over every column and keeps vertical scrolling local'
     el.scrollLeft = 0
   })
   const zone = columns.first()
-  await zone.evaluate((el) => {
-    const filler = document.createElement('div')
-    filler.style.height = '2000px'
-    el.append(filler)
-  })
   const box = await zone.boundingBox()
   if (!box) throw new Error('Column unavailable')
   await page.mouse.move(box.x + 40, box.y + 80)
-  // The browser may still be sending the wheel to the last sideways scroll.
+  await page.mouse.wheel(0, 200)
   await expect
-    .poll(async () => {
-      await page.mouse.wheel(0, 200)
-      return zone.evaluate((el) => el.scrollTop)
-    })
+    .poll(() => zone.evaluate((el) => el.scrollTop))
     .toBeGreaterThan(0)
   expect(await grid.evaluate((el) => el.scrollLeft)).toBe(0)
 })

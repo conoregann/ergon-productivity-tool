@@ -96,7 +96,10 @@ export function Kanban({
   shared?: boolean
 }) {
   const { query, mutation } = useBoard(ownerId, boardId)
-  const { timingForCard, slotFor, plan, message } = useDayPlan(ownerId, !shared)
+  const { ready, timingForCard, slotFor, plan, message } = useDayPlan(
+    ownerId,
+    !shared,
+  )
   const [preview, setPreview] = useState<DropPreview | null>(null)
   const [keyboardDrag, setKeyboardDrag] = useState(false)
   const [editor, setEditor] = useState<EditorState | null>(null)
@@ -482,7 +485,7 @@ export function Kanban({
                     column={column}
                     labelsForCard={labelsForCard}
                     timingForCard={timingForCard}
-                    onPlanCard={shared ? undefined : (card) => plan(card)}
+                    onPlanCard={ready ? (card) => plan(card) : undefined}
                     dragging={Boolean(dragCard)}
                     dropTarget={dropTarget}
                     cards={visibleCards

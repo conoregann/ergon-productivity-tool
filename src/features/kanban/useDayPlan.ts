@@ -14,6 +14,12 @@ import {
   getSchedulingSnapshot,
 } from '../scheduling/api'
 
+type Plan = { card: Card; start: number }
+const span = (card: Card, start: number) => ({
+  starts_at: new Date(start).toISOString(),
+  ends_at: new Date(start + card.duration_minutes * 60_000).toISOString(),
+})
+
 export type CardTiming = { state: 'now' | 'planned'; label: string }
 
 export const cardState = (card: Card, timing?: CardTiming) =>
@@ -23,6 +29,7 @@ export const cardState = (card: Card, timing?: CardTiming) =>
 export function useDayPlan(ownerId: string, enabled: boolean) {
   const cache = useQueryClient()
   const queryKey = ['timetable', ownerId]
+  const planKey = ['plan', ownerId]
   const now = useNow()
   const [message, setMessage] = useState('')
   const { data } = useQuery({
@@ -38,14 +45,13 @@ export function useDayPlan(ownerId: string, enabled: boolean) {
     10,
   )
   const planning = useMutation({
-    mutationKey: ['plan', ownerId],
-    mutationFn: ({ card, start }: { card: Card; start: number }) =>
+    mutationKey: planKey,
+    mutationFn: ({ card, start }: Plan) =>
       executeSchedulingCommand({
         kind: 'create',
         id: crypto.randomUUID(),
         cardId: card.id,
-        starts_at: new Date(start).toISOString(),
-        ends_at: new Date(start + card.duration_minutes * 60_000).toISOString(),
+        ...span(card, start),
       }),
     // Show the block in place at once; the refetch confirms or removes it.
     onMutate: ({ card, start }) => {
@@ -61,10 +67,7 @@ export function useDayPlan(ownerId: string, enabled: boolean) {
                 id: `pending-${card.id}`,
                 owner_id: ownerId,
                 card_id: card.id,
-                starts_at: new Date(start).toISOString(),
-                ends_at: new Date(
-                  start + card.duration_minutes * 60_000,
-                ).toISOString(),
+                ...span(card, start),
                 version: 1,
                 created_at: '',
                 updated_at: '',
@@ -76,7 +79,7 @@ export function useDayPlan(ownerId: string, enabled: boolean) {
     onError: (error) => setMessage(error.message),
     // Tasks planned in quick succession refetch once, after the last save.
     onSettled: () => {
-      if (cache.isMutating({ mutationKey: ['plan', ownerId] }) === 1)
+      if (cache.isMutating({ mutationKey: planKey }) === 1)
         return cache.invalidateQueries({ queryKey })
     },
   })
@@ -101,15 +104,23 @@ export function useDayPlan(ownerId: string, enabled: boolean) {
   }
   /** `minutes` is the time of day dropped on; without it, the next free time. */
   function slotFor(card: Card, minutes?: number) {
-    if (!data) return null
+    const latest = cache.getQueryData<SchedulingSnapshot>(queryKey)
+    if (!latest) return null
+    // Plans still being saved hold their time too, even if a refresh that
+    // started earlier has just replaced the cached sessions.
+    const saving = cache
+      .getMutationCache()
+      .findAll({ mutationKey: planKey, status: 'pending' })
+      .map((mutation) => mutation.state.variables as Plan)
+      .map(({ card, start }) => span(card, start))
     // A finished task no longer holds its time.
-    const busy = sessions.filter(
+    const busy = latest.sessions.filter(
       (session) =>
-        !data.cards.find((item) => item.id === session.card_id)?.completed_at,
+        !latest.cards.find((item) => item.id === session.card_id)?.completed_at,
     )
     try {
       const start = freeStart(
-        busy,
+        [...busy, ...saving],
         card.duration_minutes,
         timezone,
         Date.now(),
@@ -138,5 +149,5 @@ export function useDayPlan(ownerId: string, enabled: boolean) {
     setMessage('')
     planning.mutate({ card, start: slot.start })
   }
-  return { timingForCard, slotFor, plan, message }
+  return { ready: Boolean(data), timingForCard, slotFor, plan, message }
 }
