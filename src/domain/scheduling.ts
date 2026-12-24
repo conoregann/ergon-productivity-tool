@@ -72,6 +72,21 @@ export function overlaps(
     Date.parse(b.starts_at) < Date.parse(a.ends_at)
   )
 }
+export type TaskTiming = { state: 'now' | 'planned'; starts_at: string }
+// Each card's current session, or else its next one. Past sessions are ignored.
+export function taskTimings(sessions: ScheduledSession[], now: number) {
+  const timings = new Map<string, TaskTiming>()
+  const upcoming = sessions
+    .filter((session) => Date.parse(session.ends_at) > now)
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
+  for (const { card_id, starts_at } of upcoming)
+    if (!timings.has(card_id))
+      timings.set(card_id, {
+        state: Date.parse(starts_at) <= now ? 'now' : 'planned',
+        starts_at,
+      })
+  return timings
+}
 export function addDays(date: string, days: number) {
   const value = new Date(`${date}T12:00:00Z`)
   value.setUTCDate(value.getUTCDate() + days)

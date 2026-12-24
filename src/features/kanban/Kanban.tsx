@@ -28,6 +28,7 @@ import { Editor } from './Editor'
 import type { EditorState } from './Editor'
 import { CardContent, KanbanColumn } from './KanbanColumn'
 import { useBoard } from './useBoard'
+import { cardState, useTaskTimings } from './useTaskTimings'
 import { Labels } from './Labels'
 import { emptyTaskFilters, filterTasks } from '../../domain/task-filters'
 import { Sharing } from '../boards/Sharing'
@@ -71,6 +72,7 @@ export function Kanban({
   shared?: boolean
 }) {
   const { query, mutation } = useBoard(ownerId, boardId)
+  const timingForCard = useTaskTimings(ownerId, !shared)
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [dragColumn, setDragColumn] = useState<Column | null>(null)
   const [sorting, setSorting] = useState(false)
@@ -412,6 +414,7 @@ export function Kanban({
                   key={column.id}
                   column={column}
                   labelsForCard={labelsForCard}
+                  timingForCard={timingForCard}
                   dragging={Boolean(dragCard)}
                   dropTarget={dropTarget}
                   cards={visibleCards
@@ -499,10 +502,15 @@ export function Kanban({
                       .filter((card) => card.column_id === dragColumn.id)
                       .sort((a, b) => a.position - b.position)
                       .map((card) => (
-                        <li className="task-card" key={card.id}>
+                        <li
+                          className="task-card"
+                          data-state={cardState(card, timingForCard(card))}
+                          key={card.id}
+                        >
                           <CardContent
                             card={card}
                             labels={labelsForCard(card)}
+                            timing={timingForCard(card)}
                           />
                         </li>
                       ))}
@@ -511,10 +519,15 @@ export function Kanban({
               </section>
             ) : (
               dragCard && (
-                <div className="task-card drag-preview" aria-hidden="true">
+                <div
+                  className="task-card drag-preview"
+                  data-state={cardState(dragCard, timingForCard(dragCard))}
+                  aria-hidden="true"
+                >
                   <CardContent
                     card={dragCard}
                     labels={labelsForCard(dragCard)}
+                    timing={timingForCard(dragCard)}
                   />
                 </div>
               )

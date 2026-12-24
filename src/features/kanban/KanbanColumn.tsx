@@ -11,15 +11,19 @@ import {
   GripVertical,
   Plus,
   CalendarDays,
+  Clock,
   MoreHorizontal,
 } from 'lucide-react'
 import { Rename } from '../../app/Rename'
 import type { Card, Column, Label } from '../../domain/kanban'
+import { cardState } from './useTaskTimings'
+import type { CardTiming } from './useTaskTimings'
 
 type Props = {
   column: Column
   cards: Card[]
   labelsForCard: (card: Card) => Label[]
+  timingForCard: (card: Card) => CardTiming | undefined
   disabled: boolean
   onEdit: () => void
   onAdd: () => void
@@ -32,9 +36,11 @@ type Props = {
 export function CardContent({
   card,
   labels = [],
+  timing,
 }: {
   card: Card
   labels?: Label[]
+  timing?: CardTiming | undefined
 }) {
   return (
     <>
@@ -44,7 +50,6 @@ export function CardContent({
           <div className="task-markers">
             {card.priority !== 'none' && (
               <span className={`priority priority-${card.priority}`}>
-                <span aria-hidden="true" className="priority-dot" />
                 {card.priority.charAt(0).toUpperCase() + card.priority.slice(1)}
               </span>
             )}
@@ -71,6 +76,15 @@ export function CardContent({
             Completed
           </span>
         )}
+        {timing && (
+          <span className="task-timing">
+            <Clock aria-hidden="true" />
+            {timing.state === 'planned' && (
+              <span className="sr-only">Planned </span>
+            )}
+            {timing.label}
+          </span>
+        )}
         {card.due_date && (
           <span className="deadline">
             <CalendarDays aria-hidden="true" />
@@ -94,6 +108,7 @@ export function CardContent({
 function TaskCard({
   card,
   labels,
+  timing,
   disabled,
   onEdit,
   dropTarget,
@@ -101,6 +116,7 @@ function TaskCard({
   dropTarget: boolean
   card: Card
   labels: Label[]
+  timing: CardTiming | undefined
   disabled: boolean
   onEdit: () => void
 }) {
@@ -146,6 +162,7 @@ function TaskCard({
         transform: isDragging ? undefined : CSS.Transform.toString(transform),
         transition,
       }}
+      data-state={cardState(card, timing)}
       className={`task-card ${isDragging ? 'drag-source' : ''} ${dropTarget ? 'card-drop-target' : ''}`}
     >
       <div
@@ -160,7 +177,7 @@ function TaskCard({
           }
         }}
       >
-        <CardContent card={card} labels={labels} />
+        <CardContent card={card} labels={labels} timing={timing} />
       </div>
     </li>
   )
@@ -170,6 +187,7 @@ export function KanbanColumn({
   column,
   cards,
   labelsForCard,
+  timingForCard,
   disabled,
   onEdit,
   onAdd,
@@ -259,6 +277,7 @@ export function KanbanColumn({
                 key={card.id}
                 card={card}
                 labels={labelsForCard(card)}
+                timing={timingForCard(card)}
                 disabled={disabled}
                 dropTarget={dropTarget === 'card:' + card.id}
                 onEdit={() => onEditCard(card)}

@@ -2,6 +2,7 @@ import { GitHubIcon } from './GitHubIcon'
 import { useState } from 'react'
 import type { PropsWithChildren } from 'react'
 import { useAuth } from './auth-context'
+import { BrandMark } from '../../app/BrandMark'
 
 export function AuthGate({ children }: PropsWithChildren) {
   const { session, status, error, signIn } = useAuth()
@@ -28,9 +29,7 @@ export function AuthGate({ children }: PropsWithChildren) {
   return (
     <main className="auth-screen">
       <a className="brand auth-brand" href="/" aria-label="Ergon">
-        <span className="brand-mark" aria-hidden="true">
-          e
-        </span>
+        <BrandMark />
         ergon
       </a>
       <section className="auth-entry" aria-labelledby="welcome-heading">

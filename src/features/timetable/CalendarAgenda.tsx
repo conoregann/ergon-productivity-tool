@@ -11,6 +11,7 @@ export function CalendarAgenda({
   boards,
   sessions,
   conflicts,
+  isNow,
   onSession,
   onTask,
 }: {
@@ -20,6 +21,7 @@ export function CalendarAgenda({
   boards: Board[]
   sessions: ScheduledSession[]
   conflicts: Set<string>
+  isNow: (session: ScheduledSession) => boolean
   onSession: (session: ScheduledSession) => void
   onTask: (card: Card) => void
 }) {
@@ -84,7 +86,7 @@ export function CalendarAgenda({
                 <button
                   key={session.id}
                   type="button"
-                  className={`agenda-entry ${card.completed_at ? 'session-completed' : ''}`}
+                  className={`agenda-entry session-entry ${card.completed_at ? 'session-completed' : isNow(session) ? 'session-now' : ''}`}
                   onClick={() => onSession(session)}
                   aria-label={`Edit session ${card.title}, ${sessionTimeLabel(session.starts_at, timezone)} to ${sessionTimeLabel(session.ends_at, timezone)}${card.completed_at ? ', completed' : ''}${conflicts.has(session.id) ? ', overlap' : ''}`}
                 >
@@ -97,6 +99,7 @@ export function CalendarAgenda({
                   {card.completed_at && (
                     <span className="calendar-completed">Completed</span>
                   )}
+                  {!card.completed_at && isNow(session) && <span>Now</span>}
                   {(card.archived_at || board?.archived_at) && (
                     <span className="muted">Archived task or board</span>
                   )}

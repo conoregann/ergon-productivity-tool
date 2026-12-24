@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { BoardSnapshot } from '../../domain/kanban'
 import { CardContent } from './KanbanColumn'
+import { cardState } from './useTaskTimings'
 
 export function BoardViewer({
   snapshot,
@@ -36,7 +37,11 @@ export function BoardViewer({
                         card.column_id === column.id && !card.archived_at,
                     )
                     .map((card) => (
-                      <li className="task-card" key={card.id}>
+                      <li
+                        className="task-card"
+                        data-state={cardState(card)}
+                        key={card.id}
+                      >
                         <CardContent
                           card={card}
                           labels={snapshot.labels.filter((label) =>

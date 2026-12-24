@@ -15,6 +15,7 @@ A private kanban workspace with a calendar. Deadlines, scheduled work and comple
 - **Sharing:** links for viewing or editing that you can turn off
 - **Your data:** JSON export and import
 - **Accessible controls:** a keyboard or form alternative to every drag
+- **Appearance:** light and dark themes, with a primary and an optional secondary colour
 
 App installation and dragging tasks onto the calendar are not built yet. See the [roadmap](docs/roadmap.md).
 

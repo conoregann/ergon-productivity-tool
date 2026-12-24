@@ -10,6 +10,7 @@ import '@fullcalendar/react/themes/classic/palette.css'
 import interactionPlugin from '@fullcalendar/react/interaction'
 import type { EventApi } from '@fullcalendar/react'
 import { ChevronLeft, ChevronRight, Globe2, Plus, Settings } from 'lucide-react'
+import { useNow } from '../../app/useNow'
 import { loadTimetable, changeSession } from './api'
 import type { SessionChange } from './api'
 import { SessionEditor } from './SessionEditor'
@@ -104,7 +105,12 @@ export function Timetable({
 }) {
   const cache = useQueryClient()
   const queryKey = ['timetable', ownerId]
-  const query = useQuery({ queryKey, queryFn: () => loadTimetable() })
+  // The board shares this cache; always check for newer sessions on opening.
+  const query = useQuery({
+    queryKey,
+    queryFn: () => loadTimetable(),
+    refetchOnMount: 'always',
+  })
   const [mobile, setMobile] = useState(window.innerWidth < 760)
   const [view, setView] = useState('week')
   const [openedAt] = useState(() => new Date().toISOString())
@@ -145,6 +151,9 @@ export function Timetable({
   useEffect(() => {
     if (query.data?.preferences) setView(query.data.preferences.calendar_view)
   }, [query.data?.preferences])
+  const now = useNow()
+  const isNow = (session: ScheduledSession) =>
+    Date.parse(session.starts_at) <= now && now < Date.parse(session.ends_at)
   const data = query.data
   const preferences = data?.preferences ?? defaultPreferences
   const date =
@@ -331,6 +340,7 @@ export function Timetable({
               boards={data?.boards ?? []}
               sessions={sessions}
               conflicts={conflicts}
+              isNow={isNow}
               onSession={openSession}
               onTask={setEditing}
             />
@@ -390,6 +400,7 @@ export function Timetable({
                   </div>
                 )}
                 nowIndicator
+                nowIndicatorLineClass="calendar-now-line"
                 scrollTime="08:00:00"
                 slotDuration="00:30:00"
                 snapDuration="00:15:00"
@@ -420,13 +431,17 @@ export function Timetable({
                     )
                     return {
                       id: session.id,
-                      title: `${card.title}${card.completed_at ? ' · Completed' : ''}${archived ? ' · Archived' : ''}${conflicts.has(session.id) ? ' · Overlap' : ''}`,
+                      title: `${card.title}${card.completed_at ? ' · Completed' : ''}${!card.completed_at && isNow(session) ? ' · Now' : ''}${archived ? ' · Archived' : ''}${conflicts.has(session.id) ? ' · Overlap' : ''}`,
                       start: session.starts_at,
                       end: session.ends_at,
                       editable: !archived,
                       className: [
                         'calendar-session',
-                        card.completed_at ? 'session-completed' : '',
+                        card.completed_at
+                          ? 'session-completed'
+                          : isNow(session)
+                            ? 'session-now'
+                            : '',
                         conflicts.has(session.id) ? 'session-overlap' : '',
                       ]
                         .filter(Boolean)

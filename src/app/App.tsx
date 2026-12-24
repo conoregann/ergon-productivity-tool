@@ -23,6 +23,8 @@ const Timetable = lazy(() =>
   })),
 )
 import { CalendarDays } from 'lucide-react'
+import { BrandMark } from './BrandMark'
+import { ColourPicker } from './ColourPicker'
 import { shareToken } from '../lib/supabase'
 import { SharedBoard } from '../features/boards/SharedBoard'
 
@@ -94,9 +96,7 @@ function Workspace() {
           aria-label="Ergon home"
           onClick={() => overview()}
         >
-          <span className="brand-mark" aria-hidden="true">
-            e
-          </span>
+          <BrandMark />
           <span className="sidebar-label">ergon</span>
         </button>
         <nav aria-label="Main navigation">
@@ -184,6 +184,7 @@ function Workspace() {
               {dark ? 'Light mode' : 'Dark mode'}
             </span>
           </button>
+          <ColourPicker />
           <div className="profile" title={String(name)}>
             {avatar ? (
               <img

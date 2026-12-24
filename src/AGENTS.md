@@ -4,7 +4,7 @@ Applies to frontend design and UI work throughout `src/`. Inherit the root `AGEN
 
 ## Design direction
 
-Build a minimal, clear, clean workspace for managing tasks and time. Use white, off-white, and light/dark greys as the base, with compact colour-coded priority badges and optional soft board backgrounds. Create structure through alignment, spacing, typography, and dividing lines. The interface should feel grounded and orderly, with every element serving the work.
+Build a minimal, clear, clean workspace for managing tasks and time. Use near-black, white, and cool greys as the base, set in Host Grotesk. Colour carries one meaning at a time: `--primary` marks what is happening now, `--planned` marks scheduled work, and optional soft backgrounds distinguish boards. Create structure through alignment, spacing, typography, and dividing lines. The interface should feel grounded and orderly, with every element serving the work.
 
 - Keep navigation, toolbars, board columns, cards, and calendar grids aligned to a consistent layout.
 - Use flat surfaces and thin borders. Avoid floating panels, decorative shadows, gradients, glass effects, oversized rounding, and ornamental backgrounds.
@@ -24,15 +24,15 @@ The supplied kanban references establish visual direction, not functionality or 
 
 ## Elements of design
 
-| Element      | Application                                                                                                                                                     |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Line         | Use thin, consistent dividers to define navigation, headers, workflow columns, and time grids. Lines must explain structure.                                    |
-| Shape        | Prefer simple rectangles and modest, consistent corner radii. Reserve pills for compact labels or counts when useful.                                           |
-| Form         | Establish grouping through surface tone, borders, and placement. Avoid simulated depth and raised or floating surfaces.                                         |
-| Colour       | Keep interface controls neutral in both themes. Use labelled priority colours and the user-selected soft board background; keep text contrast clear.            |
-| Texture      | Keep surfaces plain. Do not add noise, patterns, gradients, or decorative imagery.                                                                              |
-| Space        | Use a consistent spacing scale. Group related information closely; separate distinct regions clearly. Preserve breathing room without wasting the workspace.    |
-| Value (tone) | Use dark text for primary content, legible grey for metadata, and subtle light tones for surfaces. Ensure boundaries and interactive states remain perceivable. |
+| Element      | Application                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Line         | Use thin, consistent dividers to define navigation, headers, workflow columns, and time grids. Lines must explain structure.                                                                                  |
+| Shape        | Prefer simple rectangles and modest, consistent corner radii. Reserve pills for compact labels or counts when useful.                                                                                         |
+| Form         | Establish grouping through surface tone, borders, and placement. Avoid simulated depth and raised or floating surfaces.                                                                                       |
+| Colour       | Keep interface controls neutral in both themes. Task blocks have four states: unplanned (outlined), planned, now, and done (quiet grey). Users choose the primary and an optional secondary (planned) colour. |
+| Texture      | Keep surfaces plain. Do not add noise, patterns, gradients, or decorative imagery.                                                                                                                            |
+| Space        | Use a consistent spacing scale. Group related information closely; separate distinct regions clearly. Preserve breathing room without wasting the workspace.                                                  |
+| Value (tone) | Use dark text for primary content, legible grey for metadata, and subtle light tones for surfaces. Ensure boundaries and interactive states remain perceivable.                                               |
 
 ## Principles of design
 
@@ -54,10 +54,10 @@ The supplied kanban references establish visual direction, not functionality or 
 ## Importance and status indicators
 
 - When importance is part of an implemented feature, show a compact, consistent indicator near the task title. Keep its placement stable across cards.
-- Prefer clear text such as `High`, `Medium`, and `Low`, optionally paired with a simple icon and restrained semantic colour. Never communicate importance through colour alone.
+- Prefer clear text such as `High`, `Medium`, and `Low`, using weight rather than colour for the higher tiers. Never communicate importance through colour alone.
 - Keep indicators subordinate to the task title. Avoid large badges, saturated fills, and competing clusters of chips.
-- Keep importance, workflow status, completion, deadlines, and scheduled time visually distinct. Do not infer importance from a due date or treat scheduling as workflow progress.
-- Task priority is an authorized feature: none, low, medium, high, and urgent. Use labelled, colour-coded badges and persist the selected tier.
+- Keep importance, workflow status, completion, deadlines, and scheduled time visually distinct. Do not infer importance from a due date or treat scheduling as workflow progress. Always pair a state's colour with text, such as a planned time, `Now`, or `Completed`.
+- Task priority is an authorized feature: none, low, medium, high, and urgent. Use a quiet text label and persist the selected tier.
 
 ## Layout and interaction
 

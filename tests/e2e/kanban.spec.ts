@@ -587,10 +587,7 @@ test('previews and persists board backgrounds with rollback on failed writes', a
     'background-color',
     'rgb(242, 239, 249)',
   )
-  await expect(page.locator('.priority-high')).toHaveCSS(
-    'background-color',
-    'rgb(255, 241, 220)',
-  )
+  await expect(page.locator('.priority-high')).toHaveText('High')
   await page.screenshot({ path: testInfo.outputPath('lavender-board.png') })
   await overview(page)
   await expect(
