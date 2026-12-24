@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatLength, freeMinutes, freeStart, parseTask } from './length'
+import {
+  formatLength,
+  freeGaps,
+  freeMinutes,
+  freeStart,
+  parseTask,
+} from './length'
 import type { ScheduledSession } from './scheduling'
 
 const session = (start: string, end: string) =>
@@ -49,6 +55,22 @@ describe('free time', () => {
     expect(
       freeMinutes([], '2026-10-14', 'UTC', Date.parse('2026-10-14T18:00:00Z')),
     ).toBeNull()
+  })
+  it('lists the gaps that can still hold a task', () => {
+    const gaps = freeGaps(
+      [
+        session('09:00', '10:25'),
+        session('11:00', '14:00'),
+        session('14:10', '15:00'),
+      ],
+      '2026-10-14',
+      'UTC',
+      now,
+    )
+    expect(gaps.map((gap) => [iso(gap.start), iso(gap.end)])).toEqual([
+      ['10:30', '11:00'],
+      ['15:00', '18:00'],
+    ])
   })
   it('uses the saved timezone', () => {
     expect(freeMinutes([], '2026-10-14', 'Europe/Dublin', now)).toBe(400)

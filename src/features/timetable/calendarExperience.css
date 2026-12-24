@@ -153,7 +153,6 @@
   margin: 0;
   min-height: 36px;
   padding: 6px 30px 6px 10px;
-  background-color: var(--surface);
   border-color: var(--line);
   font-size: 12px;
 }
@@ -374,4 +373,14 @@
   .agenda-day h2 {
     padding-top: 0;
   }
+}
+.agenda-gap {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 8px;
+  grid-column: 2;
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--input-line);
 }

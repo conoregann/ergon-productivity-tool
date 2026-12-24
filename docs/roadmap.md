@@ -26,20 +26,15 @@ It can be dropped instead, by changing the scope.
 
 ## Ideas for later
 
-| Idea            | What it adds                                            |
-| --------------- | ------------------------------------------------------- |
-| Daily planning  | Choose today's priorities and fit them around free time |
-| Capacity        | Compare scheduled work with working hours               |
-| Focus mode      | Open one task with a timer                              |
-| Recurring tasks | Repeat tasks and sessions                               |
-| Time tracking   | Compare planned and actual time                         |
-| Dependencies    | Show blocked tasks                                      |
-| Calendar sync   | Connect to other calendars                              |
-| Suggested slots | Propose times from priority and deadline                |
-| Board templates | Reuse a workflow                                        |
-| Offline editing | Queue changes until reconnected                         |
-
-Start with daily planning, capacity and focus mode. They connect the board to how time is really spent.
+| Idea            | What it adds                             |
+| --------------- | ---------------------------------------- |
+| Recurring tasks | Repeat tasks and sessions                |
+| Time tracking   | Compare planned and actual time          |
+| Dependencies    | Show blocked tasks                       |
+| Calendar sync   | Connect to other calendars               |
+| Suggested slots | Propose times from priority and deadline |
+| Board templates | Reuse a workflow                         |
+| Offline editing | Queue changes until reconnected          |
 
 ## Last full check
 

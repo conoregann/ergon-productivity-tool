@@ -19,7 +19,7 @@ The supplied kanban references establish visual direction, not functionality or 
 
 - Reference 1: retain clear column headings, quiet counts, readable task titles, secondary metadata, and compact importance indicators. Improve alignment and reduce redundant enclosing borders and unused space.
 - Reference 2: retain the restrained navigation, subtle surface differences, fine structural dividers, compact controls, and emphasis on the workspace. Use available screen space efficiently.
-- The colourful image previews, gradients, and extra navigation destinations in the references are not requirements. The top bar holds the board switcher, Plan and Week, one field to add tasks, a board menu and an account menu with the GitHub profile. Put new settings in those menus rather than adding toolbar icons. Add content and controls only when supported by the product scope.
+- The colourful image previews, gradients, and extra navigation destinations in the references are not requirements. The top bar holds the board switcher, Plan, Week and Focus, one field to add tasks, a board menu and an account menu with the GitHub profile. Put new settings in those menus rather than adding toolbar icons. Add content and controls only when supported by the product scope.
 - Aim for a more coherent hierarchy and spacing system than the references, not more decoration.
 
 ## Elements of design
@@ -54,10 +54,10 @@ The supplied kanban references establish visual direction, not functionality or 
 ## Importance and status indicators
 
 - When importance is part of an implemented feature, show a compact, consistent indicator near the task title. Keep its placement stable across cards.
-- Prefer clear text such as `High`, `Medium`, and `Low`, using weight rather than colour for the higher tiers. Never communicate importance through colour alone.
+- Prefer clear text such as `High`, `Medium`, and `Low`, each on its own solid colour so it reads the same on any block. Never communicate importance through colour alone.
 - Keep indicators subordinate to the task title. Avoid large badges, saturated fills, and competing clusters of chips.
 - Keep importance, workflow status, completion, deadlines, and scheduled time visually distinct. Do not infer importance from a due date or treat scheduling as workflow progress. Always pair a state's colour with text, such as a planned time, `Now`, or `Completed`.
-- Task priority is an authorized feature: none, low, medium, high, and urgent. Use a quiet text label and persist the selected tier.
+- Task priority is an authorized feature: none, low, medium, high, and urgent. Use the shared `Priority` badge and persist the selected tier. Finished tasks show it without colour.
 
 ## Layout and interaction
 

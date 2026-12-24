@@ -135,6 +135,9 @@ export function BoardFilters({
                       checked={value.priority === key}
                       onChange={() => onChange({ ...value, priority: key })}
                     />
+                    {key && (
+                      <span className="priority-dot" data-priority={key} />
+                    )}
                     <span>{name}</span>
                   </label>
                 ))}

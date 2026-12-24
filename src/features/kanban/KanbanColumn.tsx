@@ -19,6 +19,7 @@ import {
 import { Rename } from '../../app/Rename'
 import type { Card, Column, Label } from '../../domain/kanban'
 import { formatLength } from '../../domain/length'
+import { Priority } from './Priority'
 import { cardClass, cardSize } from './appearance'
 import { cardState } from './useDayPlan'
 import type { CardTiming } from './useDayPlan'
@@ -53,11 +54,7 @@ export function CardContent({
         <h4>{card.title}</h4>
         {(card.priority !== 'none' || labels.length > 0) && (
           <div className="task-markers">
-            {card.priority !== 'none' && (
-              <span className={`priority priority-${card.priority}`}>
-                {card.priority.charAt(0).toUpperCase() + card.priority.slice(1)}
-              </span>
-            )}
+            <Priority value={card.priority} />
             {labels.map((label) => (
               <span
                 className="card-label-tab"

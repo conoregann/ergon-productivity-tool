@@ -215,11 +215,17 @@ p {
   height: 24px;
   margin: 3px 4px;
 }
+.menu-button:has(.profile-avatar) {
+  border-radius: 50%;
+  padding: 0;
+}
 .profile-avatar {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  /* Images shrink to their container by default, which squashed the photo. */
+  max-width: none;
+  height: 32px;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
@@ -547,16 +553,46 @@ p {
   justify-content: space-between;
   gap: 10px;
 }
+/* Solid fills, so a tier reads the same on any block colour. */
+[data-priority='low'],
+.priority-low {
+  --tier: #c5d0de;
+}
+[data-priority='medium'],
+.priority-medium {
+  --tier: #f7cf46;
+}
+[data-priority='high'],
+.priority-high {
+  --tier: #f58a2c;
+}
+[data-priority='urgent'],
+.priority-urgent {
+  --tier: #d1251b;
+  --on-tier: #fff;
+}
 .priority {
   flex-shrink: 0;
-  color: var(--muted);
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--tier);
+  color: var(--on-tier, #0a0a0a);
   font-size: 12px;
+  font-weight: 550;
   line-height: 19px;
 }
-.priority-high,
-.priority-urgent {
-  color: var(--text);
-  font-weight: 600;
+.task-card[data-state='done'] .priority {
+  background: transparent;
+  color: var(--muted);
+}
+.priority-dot,
+option[data-priority]:not([data-priority='none'])::before {
+  content: '';
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tier, var(--input-line));
 }
 .task-meta {
   display: flex;
@@ -2208,12 +2244,19 @@ fieldset {
 .menu-item .count {
   margin-left: auto;
 }
-.menu-title {
-  display: block;
-  padding: 8px 10px 12px;
+.menu-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 8px 10px 14px;
+  border-bottom: 1px solid var(--line);
   font-size: 13px;
-  font-weight: 600;
   overflow-wrap: anywhere;
+}
+.menu-profile strong {
+  min-width: 0;
+  font-weight: 600;
 }
 .menu-panel .colour-group {
   padding: 0 10px 8px;
@@ -2292,6 +2335,7 @@ fieldset {
   }
   .add-field {
     order: 1;
+    min-width: 150px;
     flex: 1 1 0;
   }
   .workspace-header:has(.add-field)::after {
@@ -2342,4 +2386,161 @@ fieldset {
 }
 .calendar-day-free {
   min-height: 16px;
+}
+
+/* Lists match the menus where the browser allows styling them; elsewhere the
+   control matches and the list stays native. */
+select {
+  appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%237b8089' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    align-items: center;
+  }
+  select::picker-icon {
+    display: none;
+  }
+  ::picker(select) {
+    margin-block: 4px;
+    padding: 6px;
+    max-height: 320px;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+  option:hover,
+  option:focus-visible {
+    background: var(--hover);
+    outline: none;
+  }
+  option:checked {
+    font-weight: 600;
+  }
+  option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+}
+
+.focus {
+  --text: #fff;
+  --muted: #fff;
+  --line: transparent;
+  --hover: rgb(255 255 255 / 0.14);
+  --primary-text: #fff;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: var(--text);
+  /* The darker part is the time already used, as in the design. */
+  background: linear-gradient(
+    color-mix(in srgb, var(--primary) 60%, #000) var(--used),
+    var(--primary) var(--used)
+  );
+}
+.focus button {
+  min-height: 48px;
+  padding: 8px 20px;
+  color: #fff;
+  background: transparent;
+  border-color: #fff;
+  font-size: 15px;
+}
+.focus .brand,
+.focus .focus-back {
+  min-height: 40px;
+  padding: 0 4px;
+  border-color: transparent;
+}
+.focus .focus-finish {
+  color: #0a0a0a;
+  background: #fff;
+}
+.focus-body {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  padding: 32px;
+}
+.focus-body h1 {
+  font-size: 18px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.focus-time {
+  font-size: 56px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.focus-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+.focus-empty {
+  display: grid;
+  gap: 12px;
+  margin: auto;
+  padding: 32px;
+  justify-items: center;
+  text-align: center;
+}
+.focus-empty button {
+  margin-top: 12px;
+}
+.gap-dialog > .muted,
+.focus-empty .muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+.gap-dialog .dialog-header {
+  margin-bottom: 4px;
+}
+.gap-tasks {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gap-tasks button {
+  width: 100%;
+  min-height: 56px;
+  gap: 12px;
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--line);
+  font-weight: 450;
+  text-align: left;
+}
+.gap-tasks button > span:first-child {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gap-tasks .muted {
+  color: var(--muted);
+  font-size: 12px;
 }

@@ -8,6 +8,7 @@ import { Boards } from '../features/boards/Boards'
 import { listBoards } from '../features/boards/api'
 import { Portability } from '../features/portability/Portability'
 import { Kanban } from '../features/kanban/Kanban'
+import { Focus } from '../features/focus/Focus'
 const Timetable = lazy(() =>
   import('../features/timetable/Timetable').then((module) => ({
     default: module.Timetable,
@@ -23,9 +24,9 @@ import { SharedBoard } from '../features/boards/SharedBoard'
 function Workspace() {
   const { session, signOut } = useAuth()
   const ownerId = session!.user.id
-  const [page, setPage] = useState<'boards' | 'archive' | 'plan' | 'week'>(
-    'boards',
-  )
+  const [page, setPage] = useState<
+    'boards' | 'archive' | 'plan' | 'week' | 'focus'
+  >('boards')
   const [boardId, setBoardId] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [dark, setDark] = useState(
@@ -67,6 +68,18 @@ function Workspace() {
       setPending(false)
     }
   }
+  const picture = avatar ? (
+    <img
+      className="profile-avatar"
+      src={avatar}
+      alt="GitHub profile"
+      referrerPolicy="no-referrer"
+    />
+  ) : (
+    <span className="profile-avatar">
+      <GitHubIcon />
+    </span>
+  )
   const shell: Shell = {
     home: (
       <button
@@ -115,27 +128,20 @@ function Workspace() {
         >
           Week
         </button>
+        <button
+          aria-current={page === 'focus' ? 'page' : undefined}
+          onClick={() => setPage('focus')}
+        >
+          Focus
+        </button>
       </nav>
     ),
     account: (
-      <Menu
-        label="Account"
-        icon={
-          avatar ? (
-            <img
-              className="profile-avatar"
-              src={avatar}
-              alt="GitHub profile"
-              referrerPolicy="no-referrer"
-            />
-          ) : (
-            <span className="profile-avatar">
-              <GitHubIcon />
-            </span>
-          )
-        }
-      >
-        <strong className="menu-title">{String(name)}</strong>
+      <Menu label="Account" icon={picture}>
+        <div className="menu-profile">
+          <span aria-hidden="true">{picture}</span>
+          <strong>{String(name)}</strong>
+        </div>
         <ColourPicker />
         <hr />
         <button
@@ -166,13 +172,15 @@ function Workspace() {
       </a>
       <main
         id="workspace"
-        className={`workspace ${page === 'plan' || page === 'week' ? 'board-workspace' : ''}`}
+        className={`workspace ${page === 'boards' || page === 'archive' ? '' : 'board-workspace'}`}
         tabIndex={-1}
       >
         {page === 'week' ? (
           <Suspense fallback={<p role="status">Loading week…</p>}>
             <Timetable ownerId={ownerId} shell={shell} />
           </Suspense>
+        ) : page === 'focus' ? (
+          <Focus ownerId={ownerId} shell={shell} onPlan={openPlan} />
         ) : page === 'plan' && boardId ? (
           <Kanban
             key={boardId}

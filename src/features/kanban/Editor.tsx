@@ -320,11 +320,21 @@ export function Editor({
                     value={priority}
                     onChange={(event) => setPriority(event.target.value)}
                   >
-                    <option value="none">No priority</option>
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
+                    <option value="none" data-priority="none">
+                      No priority
+                    </option>
+                    <option value="low" data-priority="low">
+                      Low
+                    </option>
+                    <option value="medium" data-priority="medium">
+                      Medium
+                    </option>
+                    <option value="high" data-priority="high">
+                      High
+                    </option>
+                    <option value="urgent" data-priority="urgent">
+                      Urgent
+                    </option>
                   </select>
                 </div>
                 <div className="form-field">

@@ -41,6 +41,30 @@ const at = (date: string, minutes: number, timezone: string) => {
   )
 }
 
+export type Gap = { start: number; end: number }
+
+/** Unplanned stretches of the working day after `from`; null once it ends. */
+function freeIntervals(
+  sessions: ScheduledSession[],
+  date: string,
+  timezone: string,
+  from: number,
+): Gap[] | null {
+  const end = at(date, workday.end, timezone)
+  let start = Math.max(from, at(date, workday.start, timezone))
+  if (start >= end) return null
+  const gaps: Gap[] = []
+  for (const session of sessionsOnDate(sessions, date, timezone).sort(
+    (a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at),
+  )) {
+    const until = Math.min(end, Date.parse(session.starts_at))
+    if (until > start) gaps.push({ start, end: until })
+    start = Math.max(start, Date.parse(session.ends_at))
+  }
+  if (end > start) gaps.push({ start, end })
+  return gaps
+}
+
 /** Unplanned minutes left in the working day, or null once it has ended. */
 export function freeMinutes(
   sessions: ScheduledSession[],
@@ -48,19 +72,26 @@ export function freeMinutes(
   timezone: string,
   now: number,
 ) {
-  const end = at(date, workday.end, timezone)
-  let from = Math.max(now, at(date, workday.start, timezone))
-  if (from >= end) return null
-  let free = 0
-  for (const session of sessionsOnDate(sessions, date, timezone).sort(
-    (a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at),
-  )) {
-    free += Math.max(0, Math.min(end, Date.parse(session.starts_at)) - from)
-    from = Math.max(from, Date.parse(session.ends_at))
-    if (from >= end) break
-  }
-  free += Math.max(0, end - from)
-  return Math.floor(free / 60_000)
+  const gaps = freeIntervals(sessions, date, timezone, now)
+  return (
+    gaps &&
+    Math.floor(
+      gaps.reduce((total, gap) => total + gap.end - gap.start, 0) / 60_000,
+    )
+  )
+}
+
+/** Gaps still long enough to hold a task, starting on a quarter hour. */
+export function freeGaps(
+  sessions: ScheduledSession[],
+  date: string,
+  timezone: string,
+  now: number,
+) {
+  const from = Math.ceil(now / step) * step
+  return (freeIntervals(sessions, date, timezone, from) ?? []).filter(
+    (gap) => gap.end - gap.start >= step,
+  )
 }
 
 /**

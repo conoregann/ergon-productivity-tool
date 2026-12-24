@@ -1037,15 +1037,19 @@ test('keeps task input focus rings inside the fields in new and edit dialogs', a
         name === 'Description'
           ? dialog.getByRole('textbox', { name, exact: true })
           : dialog.getByLabel(name, { exact: true })
-      await field.focus()
+      // Lists show a ring for keyboard focus only; Priority follows Description.
+      if (name === 'Priority') await page.keyboard.press('Tab')
+      else await field.focus()
       await expect(field).toBeFocused()
       const ring = await field.evaluate((element) => {
         const style = getComputedStyle(element)
         return {
+          style: style.outlineStyle,
           width: parseFloat(style.outlineWidth),
           offset: parseFloat(style.outlineOffset),
         }
       })
+      expect(ring.style).toBe('solid')
       expect(ring.width).toBeGreaterThan(0)
       expect(ring.width + ring.offset).toBeLessThanOrEqual(0)
     }

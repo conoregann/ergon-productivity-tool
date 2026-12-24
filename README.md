@@ -12,6 +12,7 @@ A private kanban workspace with a calendar. Deadlines, scheduled work and comple
 
 - **Boards:** custom columns, drag and drop, priorities, labels, search and archives
 - **Task lengths:** tasks are sized by how long they take, and dragging one into today plans it into free time
+- **Focus:** the current task on its own, with the time left and buttons to finish or extend it
 - **Calendar:** daily and weekly views, a mobile agenda, several sessions per task and overlap warnings
 - **Sharing:** links for viewing or editing that you can turn off
 - **Your data:** JSON export and import

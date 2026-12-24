@@ -282,3 +282,110 @@ test('explains when a task no longer fits, and undoes a failed plan', async ({
   await expect(task(page, 'Book flights')).not.toContainText('Planned')
   expect(control.seed.sessions.size).toBe(4)
 })
+
+test('focuses on the current task, extends it, and finishes it', async ({
+  page,
+}, testInfo) => {
+  const control = await setup(page)
+  await page.getByRole('button', { name: 'Focus', exact: true }).click()
+  const timer = page.getByRole('timer')
+  await expect(
+    page.getByRole('heading', { name: 'Client onboarding' }),
+  ).toBeVisible()
+  await expect(timer).toHaveText('1h 10m left')
+  await page.screenshot({ path: testInfo.outputPath('focus.png') })
+  control.failNext = true
+  await page.getByRole('button', { name: 'Finish', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('Simulated write failure')
+  await page.getByRole('button', { name: 'Add 15m', exact: true }).click()
+  await expect(timer).toHaveText('1h 25m left')
+  await page.getByRole('button', { name: 'Back to plan' }).click()
+  await page.clock.setFixedTime(new Date('2026-10-14T11:00:00Z'))
+  await page.getByRole('button', { name: 'Focus', exact: true }).click()
+  await expect(timer).toHaveText('45m left')
+  await page.getByRole('button', { name: 'Finish', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Nothing planned right now' }),
+  ).toBeVisible()
+  await expect(page.getByRole('status')).toHaveText(
+    'Finished Client onboarding.',
+  )
+  await expect(page.getByText('Next, 14:00 Portfolio copy')).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('focus-empty.png') })
+  const cards = control.seed.boards.get('work')!.cards
+  const done = cards.find((card) => card.id === 'onboarding')!
+  expect(done.completed_at).not.toBeNull()
+  expect(done.column_id).toBe('In progress')
+})
+
+test('fills a gap in the day from the phone', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'The desktop drags instead')
+  const control = await setup(page)
+  await openBoard(page)
+  const today = page.getByRole('region', { name: 'Today' })
+  const fill = today.getByRole('button', { name: /^Fill 2h 30m from 11:30/ })
+  await fill.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: testInfo.outputPath('gaps.png') })
+  await fill.click()
+  const dialog = page.getByRole('dialog', { name: 'Fits in 2h 30m' })
+  await expect(dialog).toContainText('11:30 to 14:00')
+  // Tasks that are already planned are left out.
+  await expect(dialog.getByRole('listitem')).toHaveCount(2)
+  await page.screenshot({ path: testInfo.outputPath('gap-picker.png') })
+  await dialog.getByRole('button', { name: /Quarterly figures/ }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(
+    today.getByRole('button', { name: /^Fill 1h from 13:00/ }),
+  ).toBeVisible()
+  expect(
+    [...control.seed.sessions.values()].find(
+      (session) => session.card_id === 'figures',
+    ),
+  ).toMatchObject({
+    starts_at: '2026-10-14T11:30:00.000Z',
+    ends_at: '2026-10-14T13:00:00.000Z',
+  })
+})
+
+test('keeps the profile picture round and gives lists the menu style', async ({
+  page,
+}, testInfo) => {
+  await setup(page)
+  await page.addInitScript(() => {
+    const key = 'sb-ergon-auth-token'
+    const session = JSON.parse(localStorage.getItem(key)!)
+    session.user.user_metadata = {
+      user_name: 'Sam',
+      avatar_url:
+        'data:image/svg+xml,' +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#7a9"/><circle cx="150" cy="100" r="80" fill="#fff"/></svg>',
+        ),
+    }
+    localStorage.setItem(key, JSON.stringify(session))
+  })
+  await page.reload()
+  const picture = page
+    .getByRole('button', { name: 'Account', exact: true })
+    .getByRole('img', { name: 'GitHub profile' })
+  const { width, height } = (await picture.boundingBox())!
+  expect(width).toBe(32)
+  expect(height).toBe(32)
+  await page.getByRole('button', { name: 'Account', exact: true }).click()
+  await page.screenshot({ path: testInfo.outputPath('account.png') })
+  await page.keyboard.press('Escape')
+  await openBoard(page)
+  await task(page, 'Prepare proposal').click()
+  const priority = page.getByLabel('Priority', { exact: true })
+  await priority.click()
+  await page.screenshot({ path: testInfo.outputPath('priority-list.png') })
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(priority).toHaveValue('urgent')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(task(page, 'Prepare proposal')).toContainText('Urgent')
+  await expect(page.locator('.priority-urgent')).toHaveCSS(
+    'background-color',
+    'rgb(209, 37, 27)',
+  )
+})

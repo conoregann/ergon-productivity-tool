@@ -19,10 +19,13 @@ import {
   addDays,
   defaultPreferences,
   localDateTime,
+  taskTimings,
   visibleDates,
 } from '../../domain/scheduling'
 import type { ScheduledSession } from '../../domain/scheduling'
-import { formatLength, freeMinutes } from '../../domain/length'
+import { formatLength, freeGaps, freeMinutes } from '../../domain/length'
+import type { Gap } from '../../domain/length'
+import { GapPicker } from './GapPicker'
 import {
   conflictingSessionIds,
   deadlineCards,
@@ -128,6 +131,7 @@ export function Timetable({
   const [draft, setDraft] = useState<SessionDraft | null>(null)
   const [editing, setEditing] = useState<Card | null>(null)
   const [notice, setNotice] = useState('')
+  const [gap, setGap] = useState<Gap | null>(null)
   const mutation = useMutation({
     mutationFn: (change: SessionChange) => changeSession(change),
     onSuccess: (_result, change) =>
@@ -187,6 +191,10 @@ export function Timetable({
   /** Free working time from now on; null for past days and before loading. */
   const freeOn = (day: string) =>
     data ? freeMinutes(heldSessions, day, preferences.timezone, now) : null
+  const gaps =
+    panel && mobile && data
+      ? freeGaps(heldSessions, date, preferences.timezone, now)
+      : []
   const conflicts = conflictingSessionIds(data?.sessions ?? [])
   const activeCards = cards.filter(
     (card) =>
@@ -239,6 +247,26 @@ export function Timetable({
         session,
       })
   }
+  const clock = (instant: number) =>
+    localDateTime(new Date(instant).toISOString(), preferences.timezone).slice(
+      11,
+    )
+  function gapCards(gap: Gap) {
+    const planned = taskTimings(data?.sessions ?? [], now)
+    const tiers = ['urgent', 'high', 'medium', 'low', 'none']
+    return activeCards
+      .filter(
+        (card) =>
+          !planned.has(card.id) &&
+          card.duration_minutes * 60_000 <= gap.end - gap.start,
+      )
+      .sort(
+        (a, b) =>
+          tiers.indexOf(a.priority) - tiers.indexOf(b.priority) ||
+          (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') ||
+          b.duration_minutes - a.duration_minutes,
+      )
+  }
   function dayFree(day: Date) {
     // The calendar passes days as UTC dates, whatever the saved timezone.
     if ([0, 6].includes(day.getUTCDay())) return ''
@@ -266,7 +294,7 @@ export function Timetable({
           <button onClick={() => void query.refetch()}>Try again</button>
         </p>
       )}
-      {mutation.isError && !draft && (
+      {mutation.isError && !draft && !gap && (
         <p role="alert" className="error">
           {mutation.error.message}
         </p>
@@ -285,6 +313,11 @@ export function Timetable({
           sessions={sessions}
           conflicts={conflicts}
           isNow={isNow}
+          gaps={gaps}
+          onGap={(gap) => {
+            mutation.reset()
+            setGap(gap)
+          }}
           onSession={openSession}
           onTask={setEditing}
         />
@@ -445,6 +478,31 @@ export function Timetable({
             setDraft(null)
             setEditing(card)
           }}
+        />
+      )}
+      {gap && (
+        <GapPicker
+          minutes={(gap.end - gap.start) / 60_000}
+          label={`${clock(gap.start)} to ${clock(gap.end)}`}
+          cards={gapCards(gap)}
+          boards={data?.boards ?? []}
+          pending={mutation.isPending}
+          error={mutation.error}
+          onClose={() => setGap(null)}
+          onPick={(card) =>
+            mutation.mutate(
+              {
+                kind: 'save',
+                id: crypto.randomUUID(),
+                cardId: card.id,
+                start: new Date(gap.start).toISOString(),
+                end: new Date(
+                  gap.start + card.duration_minutes * 60_000,
+                ).toISOString(),
+              },
+              { onSuccess: () => setGap(null) },
+            )
+          }
         />
       )}
       {preferencesOpen && (
