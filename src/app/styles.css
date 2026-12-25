@@ -521,8 +521,12 @@ p {
   flex-flow: row wrap;
   align-items: center;
 }
+/* Details wrap below once the title would be squeezed. */
 .is-short .task-heading {
-  flex: 1;
+  flex: 99 1 140px;
+}
+.is-short .task-meta {
+  flex: 1 1 auto;
 }
 .task-length {
   margin-left: auto;
