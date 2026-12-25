@@ -18,16 +18,17 @@ import { BrandMark } from './BrandMark'
 import { ColourPicker } from './ColourPicker'
 import { Menu } from './Menu'
 import type { Shell } from './shell'
-import { shareToken } from '../lib/supabase'
+import { isDemo, shareToken } from '../lib/supabase'
+import { Demo } from '../features/demo/Demo'
 import { SharedBoard } from '../features/boards/SharedBoard'
 
-function Workspace() {
+function Workspace({ firstBoardId = null }: { firstBoardId?: string | null }) {
   const { session, signOut } = useAuth()
   const ownerId = session!.user.id
   const [page, setPage] = useState<
     'boards' | 'archive' | 'plan' | 'week' | 'focus'
-  >('boards')
-  const [boardId, setBoardId] = useState<string | null>(null)
+  >(firstBoardId ? 'plan' : 'boards')
+  const [boardId, setBoardId] = useState(firstBoardId)
   const [pending, setPending] = useState(false)
   const [dark, setDark] = useState(
     () => localStorage.getItem('ergon-theme') === 'dark',
@@ -159,7 +160,7 @@ function Workspace() {
           onClick={() => void logout()}
         >
           <LogOut aria-hidden="true" />
-          Sign out
+          {isDemo ? 'Leave demo' : 'Sign out'}
         </button>
       </Menu>
     ),
@@ -235,6 +236,8 @@ function Workspace() {
 
 export function App() {
   if (shareToken) return <SharedBoard />
+  if (isDemo)
+    return <Demo>{(boardId) => <Workspace firstBoardId={boardId} />}</Demo>
   return (
     <AuthGate>
       <Workspace />

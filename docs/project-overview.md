@@ -13,7 +13,7 @@ Ergon joins a kanban board to a calendar, so you can see whether your work fits 
 
 | Area       | Included                                                                     |
 | ---------- | ---------------------------------------------------------------------------- |
-| Account    | GitHub sign-in and saved sessions                                            |
+| Account    | GitHub sign-in, saved sessions, and a demo without an account                |
 | Boards     | Custom columns, backgrounds, archives, viewer and editor links               |
 | Tasks      | Description, length, priority, labels, due date and time, search and filters |
 | Plan       | Board beside today, drag into free time, quick add with a length             |

@@ -42,6 +42,7 @@ import { TodayDrop } from './TodayDrop'
 import { Labels } from './Labels'
 import { emptyTaskFilters, filterTasks } from '../../domain/task-filters'
 import { Sharing } from '../boards/Sharing'
+import { isDemo } from '../../lib/supabase'
 import { BoardViewer } from './BoardViewer'
 
 const Today = lazy(() =>
@@ -337,7 +338,9 @@ export function Kanban({
             <Tags aria-hidden="true" />
             Manage labels
           </button>
-          {isOwner && <Sharing board={board} onSaved={() => query.refetch()} />}
+          {isOwner && !isDemo && (
+            <Sharing board={board} onSaved={() => query.refetch()} />
+          )}
           {isOwner && (
             <button
               className="menu-item"
