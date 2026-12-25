@@ -34,7 +34,7 @@ Both are visible in the browser. Never use a service-role key.
 
 ## 4. Deploy
 
-Import the repository into Vercel, set the same two variables and deploy `main`. `vercel.json` sets the build and security headers. Redeploy after changing a variable, because values are fixed when the app is built.
+Import the repository into Vercel, set the same two variables and deploy `main`. `vercel.json` sets the build and security headers. Redeploy after changing a variable, because values are fixed when the app is built. If your Supabase project uses a custom domain, add it to `connect-src` in `vercel.json`.
 
 ## Update the database
 
