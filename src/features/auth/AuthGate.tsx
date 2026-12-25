@@ -61,6 +61,12 @@ export function AuthGate({ children }: PropsWithChildren) {
             {error}
           </p>
         )}
+        <a className="demo-link" href="/?demo">
+          Try the demo
+        </a>
+        <p className="auth-note">
+          No account needed. The sample tasks reset when you reload.
+        </p>
       </section>
     </main>
   )

@@ -5,7 +5,7 @@
 
 **Work has size.** Ergon draws each task as tall as the time it takes, then lets you drag it into your day to see if it fits.
 
-[Open the app](https://ergon-productivity-tool.vercel.app) · [Documentation](docs/README.md) · [Roadmap](docs/roadmap.md)
+[Try the demo](https://ergon-productivity-tool.vercel.app/?demo) · [Open the app](https://ergon-productivity-tool.vercel.app) · [Documentation](docs/README.md) · [Roadmap](docs/roadmap.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/plan-dark.png">
@@ -28,6 +28,8 @@ Planning a task never changes its column or its deadline. Everything you can dra
     <td><img src="docs/images/focus.png" alt="Focus view with 1 hour 10 minutes left on a task"></td>
   </tr>
 </table>
+
+The demo needs no account. It runs the real database schema and access rules in your browser, and sends nothing to a server.
 
 ## Quick start
 

@@ -4,18 +4,19 @@ Ergon is one React application. It talks directly to Supabase, which provides si
 
 ## Code
 
-| Path                      | Contents                                              |
-| ------------------------- | ----------------------------------------------------- |
-| `src/app`                 | Shell, menus, themes and global styles                |
-| `src/features/kanban`     | Boards, cards, planning into today                    |
-| `src/features/timetable`  | Week view, and today beside a board                   |
-| `src/features/focus`      | The session in progress                               |
-| `src/features/scheduling` | Session and preference data                           |
-| `src/features/…`          | `auth`, `boards` (with sharing) and `portability`     |
-| `src/domain`              | Rules with no React or database code                  |
-| `src/lib`                 | Supabase client and generated types                   |
-| `supabase`                | Migrations, which define the schema, and access tests |
-| `tests/e2e`               | Browser tests against a simulated backend             |
+| Path                      | Contents                                               |
+| ------------------------- | ------------------------------------------------------ |
+| `src/app`                 | Shell, menus, themes and global styles                 |
+| `src/features/kanban`     | Boards, cards, planning into today                     |
+| `src/features/timetable`  | Week view, and today beside a board                    |
+| `src/features/focus`      | The session in progress                                |
+| `src/features/scheduling` | Session and preference data                            |
+| `src/features/…`          | `auth`, `boards` (with sharing) and `portability`      |
+| `src/features/demo`       | Entry to the demo                                      |
+| `src/domain`              | Rules with no React or database code                   |
+| `src/lib`                 | Supabase client, generated types and the demo database |
+| `supabase`                | Migrations, which define the schema, and access tests  |
+| `tests/e2e`               | Browser tests against a simulated backend              |
 
 ## Data invariants
 
@@ -38,6 +39,21 @@ Ergon is one React application. It talks directly to Supabase, which provides si
 Board changes appear at once and are undone if the save fails. TanStack Query then fetches the saved state. Session times stay as they were until the server confirms a change, except when you plan a task into today, which appears immediately. Session IDs are created in the browser, and signing out or switching account clears all cached data.
 
 Shared boards refresh every 15 seconds and when the window regains focus.
+
+## Demo
+
+`/?demo` opens a sample workspace without an account. `src/lib/supabase.ts` gives the app a separate client whose requests are answered inside the tab by PostgreSQL compiled to WebAssembly (PGlite), built from the same migrations.
+
+- **No access to real data.** The demo client has no project address or key, and never reads or changes a session saved in the browser. It adds no public access to the hosted database.
+- **Same rules.** Requests run as the `authenticated` role with a random user ID, so row-level security, constraints and revision checks all apply.
+- **Nothing kept.** The database is in memory and disappears on reload. Colour and theme choices stay in the browser, as they do in the app.
+- **No sharing.** Links need the hosted database, so the demo hides them.
+
+The database is about 10 MB and downloads only when someone opens the demo.
+
+## Browser security
+
+`vercel.json` sets a content security policy. Scripts load only from the site itself, and the app can connect only to itself and Supabase. `wasm-unsafe-eval` lets the demo run WebAssembly, but not JavaScript `eval`. `npm run preview` sends the same headers, so the browser tests cover them. HTTPS comes from Vercel and Supabase.
 
 ## Database functions
 

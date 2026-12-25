@@ -1019,6 +1019,43 @@ fieldset {
   width: 20px;
   height: 20px;
 }
+.demo-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 28px;
+  border: 1px solid var(--input-line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.demo-link:hover {
+  background: var(--hover);
+}
+.demo {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.demo .app-layout {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.demo-note {
+  margin: 0;
+  padding: 6px 22px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+.demo-note a {
+  color: var(--text);
+}
 .auth-entry p.auth-note {
   font-size: 12px;
   margin-top: 14px;
