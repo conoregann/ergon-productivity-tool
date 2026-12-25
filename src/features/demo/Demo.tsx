@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useQuery } from '@tanstack/react-query'
 import { AuthContext } from '../auth/auth-context'
 import type { AuthState } from '../auth/auth-context'
+import './demo.css'
 
 const leave = async () => window.location.assign('/')
 

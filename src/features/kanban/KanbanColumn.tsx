@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import type { CSSProperties } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import {
   SortableContext,
@@ -62,7 +63,12 @@ export function CardContent({
                 role="img"
                 aria-label={`Label: ${label.name}`}
                 title={label.name}
-                style={{ backgroundColor: label.color }}
+                style={
+                  {
+                    '--label': label.color,
+                    backgroundColor: label.color,
+                  } as CSSProperties
+                }
               />
             ))}
           </div>

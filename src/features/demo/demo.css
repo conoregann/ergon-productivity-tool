@@ -1,0 +1,56 @@
+/*
+ * The demo's softer palette: planned work is a tint of the primary colour, so
+ * the solid primary block always means "now". A chosen secondary colour wins.
+ */
+[data-secondary='none'] .demo {
+  --planned: color-mix(in srgb, var(--primary) 13%, #fff);
+  --on-planned: #17191f;
+  --planned-line: color-mix(in srgb, var(--primary) 38%, #fff);
+}
+[data-theme='dark'][data-secondary='none'] .demo {
+  --planned: color-mix(in srgb, var(--primary) 34%, #15161c);
+  --on-planned: #fafafa;
+  --planned-line: color-mix(in srgb, var(--primary) 65%, #fff);
+}
+.demo .task-card[data-state='planned'] {
+  border-color: var(--planned-line, var(--planned));
+}
+.demo .session-entry:not(.session-now, .session-completed) {
+  border: 1px solid var(--planned-line, var(--planned));
+}
+
+/* Quiet fills with dark text of the same hue. */
+.demo .priority-low {
+  --tier: #e1e7ef;
+  --on-tier: #37465a;
+}
+.demo .priority-medium {
+  --tier: #fbeaae;
+  --on-tier: #654900;
+}
+.demo .priority-high {
+  --tier: #ffdcc2;
+  --on-tier: #843a00;
+}
+.demo .priority-urgent {
+  --tier: #ffd6d3;
+  --on-tier: #951b13;
+}
+
+/* Name each label instead of relying on its colour. */
+.demo .card-label-tab {
+  width: auto;
+  max-width: 96px;
+  padding: 0 6px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--label) 15%, #fff) !important;
+  color: color-mix(in srgb, var(--label) 45%, #000);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.demo .card-label-tab::after {
+  content: attr(title);
+}

@@ -99,6 +99,7 @@ export function demoWorkspace(now: number, timezone: string): WorkspaceExport {
   })
   card(launch.board_id, launch.todo, 'Reply to beta feedback', 30, {
     priority: 'urgent',
+    due: 0,
   })
   card(launch.board_id, launch.todo, 'Check the pricing page', 60, {
     due: 3,

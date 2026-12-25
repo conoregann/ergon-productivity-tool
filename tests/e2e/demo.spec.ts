@@ -76,3 +76,20 @@ test('visitors can enter and leave the demo from the sign-in page', async ({
     page.getByRole('heading', { name: 'Welcome to Ergon' }),
   ).toBeVisible()
 })
+
+test('demo tasks name their labels and keep short titles readable', async ({
+  page,
+}) => {
+  test.slow()
+  await page.goto('/?demo')
+  const short = page.getByRole('button', {
+    name: 'Open task Reply to beta feedback',
+  })
+  await expect(short).toBeVisible({ timeout: 45_000 })
+  const title = await short.getByRole('heading').boundingBox()
+  expect(title!.height).toBeLessThan(50)
+  const label = page.getByRole('img', { name: 'Label: Design' }).first()
+  expect(
+    await label.evaluate((node) => getComputedStyle(node, '::after').content),
+  ).toBe('"Design"')
+})
